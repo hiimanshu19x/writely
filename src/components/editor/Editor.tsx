@@ -15,6 +15,8 @@ import { Note } from '@/types/note';
 import { extractPlainText } from '@/lib/db';
 import FormattingSidebar from './FormattingSidebar';
 import MobileToolbar from './MobileToolbar';
+import LinkBubbleCard from './LinkBubbleCard';
+import { openExternalLink } from '@/lib/link-utils';
 
 interface EditorProps {
   note: Note;
@@ -33,6 +35,7 @@ export default function Editor({
 }: EditorProps) {
   // Local state for title to ensure instant, zero-latency typing
   const [localTitle, setLocalTitle] = useState(note.title || '');
+  const [activeLink, setActiveLink] = useState<{ href: string; rect: DOMRect } | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const titleDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const contentDebounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -41,6 +44,7 @@ export default function Editor({
   // Sync local title when switching notes
   useEffect(() => {
     setLocalTitle(note.title || '');
+    setActiveLink(null);
     if (titleDebounceRef.current) {
       clearTimeout(titleDebounceRef.current);
       titleDebounceRef.current = null;
@@ -120,8 +124,9 @@ export default function Editor({
         const target = event.target as HTMLElement;
         const link = target?.closest('a');
         if (link && link.href) {
-          event.preventDefault();
-          window.open(link.href, '_blank', 'noopener,noreferrer');
+          const href = link.getAttribute('href') || link.href;
+          openExternalLink(href);
+          setActiveLink({ href, rect: link.getBoundingClientRect() });
           return true;
         }
         return false;
@@ -146,6 +151,31 @@ export default function Editor({
     }
     isInternalChangeRef.current = false;
   }, [note.id, editor]);
+
+  // Sync activeLink with selection in editor
+  useEffect(() => {
+    if (!editor) return;
+
+    const handleSelectionUpdate = () => {
+      if (editor.isActive('link')) {
+        const href = editor.getAttributes('link').href || '';
+        const domSelection = typeof window !== 'undefined' ? window.getSelection() : null;
+        const node = domSelection?.anchorNode;
+        const elem = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement) as HTMLElement | null;
+        const a = elem?.closest('a');
+        if (a && href) {
+          setActiveLink({ href, rect: a.getBoundingClientRect() });
+        }
+      } else {
+        setActiveLink(null);
+      }
+    };
+
+    editor.on('selectionUpdate', handleSelectionUpdate);
+    return () => {
+      editor.off('selectionUpdate', handleSelectionUpdate);
+    };
+  }, [editor]);
 
   // Handle title edit with instant local update and debounced save
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -191,7 +221,12 @@ export default function Editor({
   return (
     <div className="flex-1 flex h-full overflow-hidden relative bg-[var(--bg-editor)]">
       {/* Editor Content Canvas (Scrollable) */}
-      <div className="flex-1 flex flex-col h-full overflow-y-auto">
+      <div
+        className="flex-1 flex flex-col h-full overflow-y-auto"
+        onScroll={() => {
+          if (activeLink) setActiveLink(null);
+        }}
+      >
         <div className="flex-1 flex flex-col px-6 md:px-12 pt-8 pb-32 max-w-[760px] w-full mx-auto">
           {/* Note Title Input */}
           <input
@@ -207,11 +242,40 @@ export default function Editor({
           />
 
           {/* Tiptap Rich Text Content Area */}
-          <div className="tiptap-container flex-1">
+          <div
+            className="tiptap-container flex-1"
+            onClick={(e) => {
+              const target = e.target as HTMLElement;
+              const a = target.closest('a');
+              if (a && a.href) {
+                const href = a.getAttribute('href') || a.href;
+                openExternalLink(href);
+                setActiveLink({ href, rect: a.getBoundingClientRect() });
+              } else {
+                setActiveLink(null);
+              }
+            }}
+            onTouchEnd={(e) => {
+              const target = e.target as HTMLElement;
+              const a = target.closest('a');
+              if (a && a.href) {
+                const href = a.getAttribute('href') || a.href;
+                openExternalLink(href);
+                setActiveLink({ href, rect: a.getBoundingClientRect() });
+              }
+            }}
+          >
             <EditorContent editor={editor} />
           </div>
         </div>
       </div>
+
+      {/* Floating Link Bubble Card for visiting, editing, and copying hyperlinks */}
+      <LinkBubbleCard
+        editor={editor}
+        link={activeLink}
+        onClose={() => setActiveLink(null)}
+      />
 
       {/* Web Formatting Sidebar Panel (Opened by click on Format button) */}
       <FormattingSidebar

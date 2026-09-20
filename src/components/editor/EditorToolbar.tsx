@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { type Editor } from '@tiptap/react';
+import { openExternalLink, normalizeUrl } from '@/lib/link-utils';
 import {
   Bold,
   Italic,
@@ -70,15 +71,23 @@ export default function EditorToolbar({ editor }: EditorToolbarProps) {
 
   if (!editor) return null;
 
+  const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
+
   const setLink = () => {
     if (!linkUrl.trim()) {
       editor.chain().focus().unsetLink().run();
     } else {
-      let finalUrl = linkUrl.trim();
-      if (!/^https?:\/\//i.test(finalUrl) && !/^mailto:/i.test(finalUrl)) {
-        finalUrl = `https://${finalUrl}`;
-      }
-      if (editor.state.selection.empty && !editor.isActive('link')) {
+      const finalUrl = normalizeUrl(linkUrl);
+
+      if (savedSelectionRef.current && !editor.isActive('link')) {
+        editor
+          .chain()
+          .setTextSelection(savedSelectionRef.current)
+          .setLink({ href: finalUrl, target: '_blank' })
+          .focus()
+          .run();
+        savedSelectionRef.current = null;
+      } else if (editor.state.selection.empty && !editor.isActive('link')) {
         editor
           .chain()
           .focus()
@@ -109,6 +118,10 @@ export default function EditorToolbar({ editor }: EditorToolbarProps) {
   };
 
   const openLinkModal = () => {
+    const { from, to, empty } = editor.state.selection;
+    if (!empty) {
+      savedSelectionRef.current = { from, to };
+    }
     const previousUrl = editor.getAttributes('link').href || '';
     setLinkUrl(previousUrl);
     setLinkInputOpen(true);
@@ -416,14 +429,17 @@ export default function EditorToolbar({ editor }: EditorToolbarProps) {
               {editor.isActive('link') && (
                 <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-xs">
                   <a
-                    href={editor.getAttributes('link').href || '#'}
+                    href={normalizeUrl(editor.getAttributes('link').href || linkUrl) || '#'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-[var(--accent-main)] hover:underline truncate max-w-[150px]"
-                    title="Open link in new tab"
+                    onClick={(e) => {
+                      openExternalLink(editor.getAttributes('link').href || linkUrl);
+                    }}
+                    className="flex items-center gap-1 text-[var(--accent-main)] font-medium hover:underline truncate max-w-[150px] cursor-pointer"
+                    title="Visit site in new tab"
                   >
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Open</span>
+                    <span className="truncate">Visit site</span>
                   </a>
                   <button
                     type="button"

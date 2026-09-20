@@ -353,36 +353,39 @@ assert.ok(mobileScreenSource.includes('<span>Delete Forever</span>'), 'Has Delet
 assert.ok(mobileScreenSource.includes('<span>Restore Note</span>'), 'Has Restore Note button text');
 
 // 16. Verify Hyperlink Functionality on Web & Mobile
-console.log('Test 16: Hyperlink Capabilities & Click Navigation on Web and Mobile');
+console.log('Test 16: Hyperlink Capabilities, LinkBubbleCard & Navigation on Web and Mobile');
 const editorSource = fs.readFileSync(path.resolve('./src/components/editor/Editor.tsx'), 'utf8');
-assert.ok(editorSource.includes('openOnClick: true'), 'Editor must have openOnClick: true');
 assert.ok(editorSource.includes("target: '_blank'"), 'Links must target _blank to open in new tab');
 assert.ok(editorSource.includes('handleClick: (view, pos, event) =>'), 'Editor must have handleClick handler for links');
-assert.ok(editorSource.includes("window.open(link.href, '_blank'"), 'Editor handleClick must open link in new tab');
+assert.ok(editorSource.includes('openExternalLink(href)'), 'Editor handleClick must invoke openExternalLink');
+assert.ok(editorSource.includes('<LinkBubbleCard'), 'Editor must render LinkBubbleCard for interactive visiting/editing');
+
+const bubbleCardSource = fs.readFileSync(path.resolve('./src/components/editor/LinkBubbleCard.tsx'), 'utf8');
+assert.ok(bubbleCardSource.includes('openExternalLink(finalUrl)'), 'LinkBubbleCard must execute openExternalLink');
+assert.ok(bubbleCardSource.includes('target="_blank"'), 'LinkBubbleCard must provide authentic target=_blank visit link');
+assert.ok(bubbleCardSource.includes('handleCopy'), 'LinkBubbleCard must provide copy functionality');
+assert.ok(bubbleCardSource.includes('handleSaveEdit'), 'LinkBubbleCard must provide inline editing');
+assert.ok(bubbleCardSource.includes('handleUnlink'), 'LinkBubbleCard must provide unlink option');
+
+const linkUtilsSource = fs.readFileSync(path.resolve('./src/lib/link-utils.ts'), 'utf8');
+assert.ok(linkUtilsSource.includes('export function openExternalLink'), 'link-utils must export openExternalLink');
+assert.ok(linkUtilsSource.includes('export function normalizeUrl'), 'link-utils must export normalizeUrl');
 
 const mobileToolbarSource = fs.readFileSync(path.resolve('./src/components/editor/MobileToolbar.tsx'), 'utf8');
 assert.ok(mobileToolbarSource.includes('Link as LinkIcon'), 'MobileToolbar must import LinkIcon');
-assert.ok(mobileToolbarSource.includes('openLinkModal'), 'MobileToolbar must define openLinkModal');
-assert.ok(mobileToolbarSource.includes('applyLink'), 'MobileToolbar must define applyLink');
-assert.ok(mobileToolbarSource.includes('removeLink'), 'MobileToolbar must define removeLink');
-assert.ok(mobileToolbarSource.includes('Open link in browser'), 'MobileToolbar must provide link open shortcut');
+assert.ok(mobileToolbarSource.includes('savedSelectionRef'), 'MobileToolbar must use savedSelectionRef for reliable linking');
+assert.ok(mobileToolbarSource.includes('openExternalLink'), 'MobileToolbar must use openExternalLink');
 
 const formatSidebarSource = fs.readFileSync(path.resolve('./src/components/editor/FormattingSidebar.tsx'), 'utf8');
-assert.ok(formatSidebarSource.includes("extendMarkRange('link')"), 'FormattingSidebar must extendMarkRange when setting link');
-assert.ok(formatSidebarSource.includes("editor.state.selection.empty"), 'FormattingSidebar must support inserting link on empty selection');
+assert.ok(formatSidebarSource.includes('savedSelectionRef'), 'FormattingSidebar must use savedSelectionRef for reliable linking');
+assert.ok(formatSidebarSource.includes('openExternalLink'), 'FormattingSidebar must use openExternalLink');
 
 // Test URL protocol auto-prepending logic
-function normalizeUrl(url) {
-  let finalUrl = url.trim();
-  if (!/^https?:\/\//i.test(finalUrl) && !/^mailto:/i.test(finalUrl)) {
-    finalUrl = `https://${finalUrl}`;
-  }
-  return finalUrl;
-}
+import { normalizeUrl } from '../src/lib/link-utils.ts';
 assert.strictEqual(normalizeUrl('google.com'), 'https://google.com', 'Auto-prepends https://');
 assert.strictEqual(normalizeUrl('http://example.com'), 'http://example.com', 'Preserves http://');
 assert.strictEqual(normalizeUrl('mailto:test@writely.app'), 'mailto:test@writely.app', 'Preserves mailto:');
 
-console.log('✓ Test 16 Passed: Hyperlink clicking, mobile toolbar integration, and URL normalization verified.');
+console.log('✓ Test 16 Passed: Hyperlink clicking, LinkBubbleCard, mobile toolbar integration, and URL normalization verified.');
 
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

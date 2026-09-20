@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { type Editor } from '@tiptap/react';
+import { openExternalLink, normalizeUrl } from '@/lib/link-utils';
 import {
   X,
   Bold,
@@ -45,13 +46,27 @@ export default function FormattingSidebar({
 }: FormattingSidebarProps) {
   const [linkInput, setLinkInput] = useState('');
   const [showLinkSection, setShowLinkSection] = useState(false);
+  const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
-  // Sync current link if text selected
+  // Sync current link & selection when editor updates
   useEffect(() => {
-    if (editor) {
+    if (!editor) return;
+
+    const handleSelectionUpdate = () => {
+      const { from, to, empty } = editor.state.selection;
+      if (!empty) {
+        savedSelectionRef.current = { from, to };
+      }
       const currentLink = editor.getAttributes('link').href || '';
-      setLinkInput(currentLink);
-    }
+      if (currentLink) {
+        setLinkInput(currentLink);
+      }
+    };
+
+    editor.on('selectionUpdate', handleSelectionUpdate);
+    return () => {
+      editor.off('selectionUpdate', handleSelectionUpdate);
+    };
   }, [editor]);
 
   if (!editor) return null;
@@ -71,11 +86,17 @@ export default function FormattingSidebar({
     if (!linkInput.trim()) {
       editor.chain().focus().unsetLink().run();
     } else {
-      let finalUrl = linkInput.trim();
-      if (!/^https?:\/\//i.test(finalUrl) && !/^mailto:/i.test(finalUrl)) {
-        finalUrl = `https://${finalUrl}`;
-      }
-      if (editor.state.selection.empty && !editor.isActive('link')) {
+      const finalUrl = normalizeUrl(linkInput);
+
+      if (savedSelectionRef.current && !editor.isActive('link')) {
+        editor
+          .chain()
+          .setTextSelection(savedSelectionRef.current)
+          .setLink({ href: finalUrl, target: '_blank' })
+          .focus()
+          .run();
+        savedSelectionRef.current = null;
+      } else if (editor.state.selection.empty && !editor.isActive('link')) {
         editor
           .chain()
           .focus()
@@ -415,14 +436,17 @@ export default function FormattingSidebar({
                 {editor.isActive('link') ? (
                   <>
                     <a
-                      href={editor.getAttributes('link').href || '#'}
+                      href={normalizeUrl(editor.getAttributes('link').href || linkInput) || '#'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 text-xs text-[var(--accent-main)] hover:underline truncate max-w-[130px]"
-                      title="Open link in new tab"
+                      onClick={(e) => {
+                        openExternalLink(editor.getAttributes('link').href || linkInput);
+                      }}
+                      className="flex items-center gap-1 text-xs text-[var(--accent-main)] font-medium hover:underline truncate max-w-[130px] cursor-pointer"
+                      title="Visit link in new tab"
                     >
                       <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Open</span>
+                      <span className="truncate">Visit site</span>
                     </a>
                     <div className="flex items-center gap-1.5">
                       <button

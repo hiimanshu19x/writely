@@ -82,11 +82,14 @@ export default function Editor({
           keepAttributes: false,
         },
         link: {
-          openOnClick: false,
+          openOnClick: true,
           autolink: true,
+          defaultProtocol: 'https',
           HTMLAttributes: {
+            target: '_blank',
+            rel: 'noopener noreferrer',
             class:
-              'underline decoration-[var(--border-strong)] hover:decoration-[var(--accent-main)] cursor-pointer transition-colors',
+              'underline decoration-[var(--accent-main)] text-[var(--accent-main)] hover:opacity-80 cursor-pointer transition-opacity',
           },
         },
       }),
@@ -111,6 +114,17 @@ export default function Editor({
       attributes: {
         class:
           'prose dark:prose-invert max-w-none focus:outline-none min-h-[500px]',
+      },
+      handleClick: (view, pos, event) => {
+        if (event.button !== 0) return false;
+        const target = event.target as HTMLElement;
+        const link = target?.closest('a');
+        if (link && link.href) {
+          event.preventDefault();
+          window.open(link.href, '_blank', 'noopener,noreferrer');
+          return true;
+        }
+        return false;
       },
     },
     onUpdate: ({ editor }) => {

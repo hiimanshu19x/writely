@@ -75,7 +75,32 @@ export default function FormattingSidebar({
       if (!/^https?:\/\//i.test(finalUrl) && !/^mailto:/i.test(finalUrl)) {
         finalUrl = `https://${finalUrl}`;
       }
-      editor.chain().focus().setLink({ href: finalUrl }).run();
+      if (editor.state.selection.empty && !editor.isActive('link')) {
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'text',
+            text: finalUrl,
+            marks: [
+              {
+                type: 'link',
+                attrs: {
+                  href: finalUrl,
+                  target: '_blank',
+                },
+              },
+            ],
+          })
+          .run();
+      } else {
+        editor
+          .chain()
+          .focus()
+          .extendMarkRange('link')
+          .setLink({ href: finalUrl, target: '_blank' })
+          .run();
+      }
     }
     setShowLinkSection(false);
   };
@@ -386,23 +411,47 @@ export default function FormattingSidebar({
                 }}
                 className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-main)] outline-none focus:border-[var(--accent-main)]"
               />
-              <div className="flex items-center justify-end gap-1.5">
-                {editor.isActive('link') && (
-                  <button
-                    type="button"
-                    onClick={removeLink}
-                    className="px-2 py-1 text-xs text-[var(--danger-main)] hover:underline"
-                  >
-                    Remove
-                  </button>
+              <div className="flex items-center justify-between gap-1.5 pt-1">
+                {editor.isActive('link') ? (
+                  <>
+                    <a
+                      href={editor.getAttributes('link').href || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 text-xs text-[var(--accent-main)] hover:underline truncate max-w-[130px]"
+                      title="Open link in new tab"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Open</span>
+                    </a>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={removeLink}
+                        className="px-2 py-1 text-xs text-[var(--danger-main)] hover:underline"
+                      >
+                        Remove
+                      </button>
+                      <button
+                        type="button"
+                        onClick={applyLink}
+                        className="px-3 py-1 rounded-lg bg-[var(--accent-main)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-90 shadow-2xs transition-opacity"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-end w-full">
+                    <button
+                      type="button"
+                      onClick={applyLink}
+                      className="px-3 py-1 rounded-lg bg-[var(--accent-main)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-90 shadow-2xs transition-opacity"
+                    >
+                      Apply
+                    </button>
+                  </div>
                 )}
-                <button
-                  type="button"
-                  onClick={applyLink}
-                  className="px-3 py-1 rounded-lg bg-[var(--accent-main)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-90 shadow-2xs transition-opacity"
-                >
-                  Apply
-                </button>
               </div>
             </div>
           )}

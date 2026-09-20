@@ -628,6 +628,10 @@ html {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.tiptap-container .tiptap a:hover {
+  opacity: 0.8;
 }
 
 /* Placeholder */

@@ -17,6 +17,8 @@ import {
   Quote,
   Code,
   Link as LinkIcon,
+  ExternalLink,
+  Trash2,
   Highlighter,
   AlignLeft,
   AlignCenter,
@@ -76,7 +78,32 @@ export default function EditorToolbar({ editor }: EditorToolbarProps) {
       if (!/^https?:\/\//i.test(finalUrl) && !/^mailto:/i.test(finalUrl)) {
         finalUrl = `https://${finalUrl}`;
       }
-      editor.chain().focus().setLink({ href: finalUrl }).run();
+      if (editor.state.selection.empty && !editor.isActive('link')) {
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'text',
+            text: finalUrl,
+            marks: [
+              {
+                type: 'link',
+                attrs: {
+                  href: finalUrl,
+                  target: '_blank',
+                },
+              },
+            ],
+          })
+          .run();
+      } else {
+        editor
+          .chain()
+          .focus()
+          .extendMarkRange('link')
+          .setLink({ href: finalUrl, target: '_blank' })
+          .run();
+      }
     }
     setLinkInputOpen(false);
   };
@@ -360,8 +387,8 @@ export default function EditorToolbar({ editor }: EditorToolbarProps) {
           </button>
 
           {linkInputOpen && (
-            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-64 rounded-xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-xl p-2 z-50">
-              <div className="flex items-center gap-1.5">
+            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-72 rounded-xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-xl p-2.5 z-50">
+              <div className="flex items-center gap-1.5 mb-2">
                 <input
                   type="text"
                   placeholder="https://..."
@@ -376,16 +403,42 @@ export default function EditorToolbar({ editor }: EditorToolbarProps) {
                     }
                   }}
                   autoFocus
-                  className="flex-1 text-xs px-2 py-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-main)] outline-none focus:border-[var(--accent-main)]"
+                  className="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-main)] outline-none focus:border-[var(--accent-main)]"
                 />
                 <button
                   type="button"
                   onClick={setLink}
-                  className="px-2 py-1.5 bg-[var(--accent-main)] text-[var(--accent-contrast)] text-xs rounded-md hover:opacity-90 font-semibold"
+                  className="px-3 py-1.5 bg-[var(--accent-main)] text-[var(--accent-contrast)] text-xs rounded-lg hover:opacity-90 font-semibold shrink-0"
                 >
                   Save
                 </button>
               </div>
+              {editor.isActive('link') && (
+                <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-xs">
+                  <a
+                    href={editor.getAttributes('link').href || '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-[var(--accent-main)] hover:underline truncate max-w-[150px]"
+                    title="Open link in new tab"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Open</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editor.chain().focus().unsetLink().run();
+                      setLinkUrl('');
+                      setLinkInputOpen(false);
+                    }}
+                    className="flex items-center gap-1 text-[var(--danger-main)] hover:underline"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Unlink</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

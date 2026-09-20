@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { type Editor } from '@tiptap/react';
 import {
   Bold,
@@ -12,6 +12,10 @@ import {
   ListOrdered,
   Quote,
   Code,
+  Link as LinkIcon,
+  ExternalLink,
+  Trash2,
+  X,
   Highlighter,
   Undo,
   Redo,
@@ -22,7 +26,60 @@ interface MobileToolbarProps {
 }
 
 export default function MobileToolbar({ editor }: MobileToolbarProps) {
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+
   if (!editor) return null;
+
+  const openLinkModal = () => {
+    const previousUrl = editor.getAttributes('link').href || '';
+    setLinkUrl(previousUrl);
+    setLinkModalOpen(true);
+  };
+
+  const applyLink = () => {
+    if (!linkUrl.trim()) {
+      editor.chain().focus().unsetLink().run();
+    } else {
+      let finalUrl = linkUrl.trim();
+      if (!/^https?:\/\//i.test(finalUrl) && !/^mailto:/i.test(finalUrl)) {
+        finalUrl = `https://${finalUrl}`;
+      }
+      if (editor.state.selection.empty && !editor.isActive('link')) {
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'text',
+            text: finalUrl,
+            marks: [
+              {
+                type: 'link',
+                attrs: {
+                  href: finalUrl,
+                  target: '_blank',
+                },
+              },
+            ],
+          })
+          .run();
+      } else {
+        editor
+          .chain()
+          .focus()
+          .extendMarkRange('link')
+          .setLink({ href: finalUrl, target: '_blank' })
+          .run();
+      }
+    }
+    setLinkModalOpen(false);
+  };
+
+  const removeLink = () => {
+    editor.chain().focus().unsetLink().run();
+    setLinkUrl('');
+    setLinkModalOpen(false);
+  };
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-toolbar)] backdrop-blur-lg border-t border-[var(--border-subtle)] pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1 px-2">
@@ -179,6 +236,20 @@ export default function MobileToolbar({ editor }: MobileToolbarProps) {
           <Code className="w-5 h-5" />
         </button>
 
+        {/* Hyperlink */}
+        <button
+          type="button"
+          onClick={openLinkModal}
+          aria-label="Link"
+          className={`min-w-[44px] h-[44px] flex items-center justify-center rounded-lg transition-all active:scale-95 ${
+            editor.isActive('link')
+              ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)]'
+              : 'text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+          }`}
+        >
+          <LinkIcon className="w-5 h-5" />
+        </button>
+
         {/* Highlight */}
         <button
           type="button"
@@ -193,6 +264,79 @@ export default function MobileToolbar({ editor }: MobileToolbarProps) {
           <Highlighter className="w-5 h-5" />
         </button>
       </div>
+
+      {/* Mobile Link Popover Modal */}
+      {linkModalOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="flex-1" onClick={() => setLinkModalOpen(false)} />
+          <div className="bg-[var(--bg-dialog)] border-t border-[var(--border-subtle)] rounded-t-2xl p-4 shadow-2xl safe-bottom max-w-lg mx-auto w-full animate-in slide-in-from-bottom-5 duration-200">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <LinkIcon className="w-4 h-4 text-[var(--accent-main)]" />
+                <span className="text-sm font-semibold text-[var(--text-main)]">
+                  {editor.isActive('link') ? 'Edit Hyperlink' : 'Add Hyperlink'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLinkModalOpen(false)}
+                className="p-1 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-card-hover)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 mb-3">
+              <input
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                placeholder="https://example.com"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyLink();
+                  }
+                }}
+                autoFocus
+                className="flex-1 text-sm px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-app)] text-[var(--text-main)] outline-none focus:border-[var(--accent-main)]"
+              />
+              <button
+                type="button"
+                onClick={applyLink}
+                className="px-4 py-2 bg-[var(--accent-main)] text-[var(--accent-contrast)] text-sm font-semibold rounded-xl hover:opacity-90 active:scale-95 transition-all shrink-0"
+              >
+                Save
+              </button>
+            </div>
+
+            {editor.isActive('link') && (
+              <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
+                <a
+                  href={editor.getAttributes('link').href || '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 text-xs font-medium text-[var(--accent-main)] hover:underline"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open link in browser</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={removeLink}
+                  className="flex items-center gap-1.5 text-xs font-medium text-[var(--danger-main)] hover:underline"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Remove Link</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

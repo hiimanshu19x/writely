@@ -152,7 +152,7 @@ export default function LinkBubbleCard({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => {
-              // Ensure navigation works on all touch and desktop browsers
+              e.preventDefault();
               openExternalLink(finalUrl);
             }}
             title="Visit site in new tab"

@@ -16,7 +16,6 @@ import { extractPlainText } from '@/lib/db';
 import FormattingSidebar from './FormattingSidebar';
 import MobileToolbar from './MobileToolbar';
 import LinkBubbleCard from './LinkBubbleCard';
-import { openExternalLink } from '@/lib/link-utils';
 
 interface EditorProps {
   note: Note;
@@ -86,7 +85,7 @@ export default function Editor({
           keepAttributes: false,
         },
         link: {
-          openOnClick: true,
+          openOnClick: false,
           autolink: true,
           defaultProtocol: 'https',
           HTMLAttributes: {
@@ -124,8 +123,8 @@ export default function Editor({
         const target = event.target as HTMLElement;
         const link = target?.closest('a');
         if (link && link.href) {
+          event.preventDefault();
           const href = link.getAttribute('href') || link.href;
-          openExternalLink(href);
           setActiveLink({ href, rect: link.getBoundingClientRect() });
           return true;
         }
@@ -248,8 +247,8 @@ export default function Editor({
               const target = e.target as HTMLElement;
               const a = target.closest('a');
               if (a && a.href) {
+                e.preventDefault();
                 const href = a.getAttribute('href') || a.href;
-                openExternalLink(href);
                 setActiveLink({ href, rect: a.getBoundingClientRect() });
               } else {
                 setActiveLink(null);
@@ -259,8 +258,8 @@ export default function Editor({
               const target = e.target as HTMLElement;
               const a = target.closest('a');
               if (a && a.href) {
+                e.preventDefault();
                 const href = a.getAttribute('href') || a.href;
-                openExternalLink(href);
                 setActiveLink({ href, rect: a.getBoundingClientRect() });
               }
             }}

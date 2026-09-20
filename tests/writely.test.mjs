@@ -355,13 +355,13 @@ assert.ok(mobileScreenSource.includes('<span>Restore Note</span>'), 'Has Restore
 // 16. Verify Hyperlink Functionality on Web & Mobile
 console.log('Test 16: Hyperlink Capabilities, LinkBubbleCard & Navigation on Web and Mobile');
 const editorSource = fs.readFileSync(path.resolve('./src/components/editor/Editor.tsx'), 'utf8');
-assert.ok(editorSource.includes("target: '_blank'"), 'Links must target _blank to open in new tab');
+assert.ok(editorSource.includes('openOnClick: false'), 'Editor must have openOnClick: false so links are not opened directly');
 assert.ok(editorSource.includes('handleClick: (view, pos, event) =>'), 'Editor must have handleClick handler for links');
-assert.ok(editorSource.includes('openExternalLink(href)'), 'Editor handleClick must invoke openExternalLink');
-assert.ok(editorSource.includes('<LinkBubbleCard'), 'Editor must render LinkBubbleCard for interactive visiting/editing');
+assert.ok(editorSource.includes('setActiveLink({ href, rect:'), 'Editor handleClick must display the LinkBubbleCard popup');
+assert.ok(editorSource.includes('<LinkBubbleCard'), 'Editor must render LinkBubbleCard for user choice navigation');
 
 const bubbleCardSource = fs.readFileSync(path.resolve('./src/components/editor/LinkBubbleCard.tsx'), 'utf8');
-assert.ok(bubbleCardSource.includes('openExternalLink(finalUrl)'), 'LinkBubbleCard must execute openExternalLink');
+assert.ok(bubbleCardSource.includes('openExternalLink(finalUrl)'), 'LinkBubbleCard must execute openExternalLink when user clicks Visit');
 assert.ok(bubbleCardSource.includes('target="_blank"'), 'LinkBubbleCard must provide authentic target=_blank visit link');
 assert.ok(bubbleCardSource.includes('handleCopy'), 'LinkBubbleCard must provide copy functionality');
 assert.ok(bubbleCardSource.includes('handleSaveEdit'), 'LinkBubbleCard must provide inline editing');

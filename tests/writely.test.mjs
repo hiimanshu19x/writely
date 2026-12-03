@@ -443,7 +443,7 @@ assert.ok(mobileToolbarSource.includes('variant="popup"'), 'MobileToolbar must r
 assert.ok(mobileToolbarSource.includes('<span>Attach</span>'), 'MobileToolbar must visibly pin an Attach button');
 
 const editorHeaderSource = fs.readFileSync(path.resolve('./src/components/editor/EditorHeader.tsx'), 'utf8');
-assert.ok(editorHeaderSource.includes('onToggleMobileMedia'), 'EditorHeader must expose mobile Attach Media trigger');
+assert.ok(!editorHeaderSource.includes('<span>Attach</span>'), 'EditorHeader must stay clean without mobile Attach pill');
 
 assert.ok(editorSource.includes('MediaExtension'), 'Editor must register MediaExtension');
 assert.ok(editorSource.includes('handleDrop'), 'Editor must handle drag-and-drop media files');

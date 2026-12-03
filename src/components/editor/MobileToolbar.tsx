@@ -29,41 +29,16 @@ import {
 interface MobileToolbarProps {
   editor: Editor | null;
   noteId: string;
-  isMediaModalOpen?: boolean;
-  onOpenMediaModal?: () => void;
-  onCloseMediaModal?: () => void;
 }
 
-export default function MobileToolbar({
-  editor,
-  noteId,
-  isMediaModalOpen,
-  onOpenMediaModal,
-  onCloseMediaModal,
-}: MobileToolbarProps) {
+export default function MobileToolbar({ editor, noteId }: MobileToolbarProps) {
   const [linkModalOpen, setLinkModalOpen] = useState(false);
-  const [internalMediaModalOpen, setInternalMediaModalOpen] = useState(false);
+  const [mediaModalOpen, setMediaModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
-  const mediaModalOpen =
-    isMediaModalOpen !== undefined ? isMediaModalOpen : internalMediaModalOpen;
-
-  const openMediaModal = () => {
-    if (onOpenMediaModal) {
-      onOpenMediaModal();
-    } else {
-      setInternalMediaModalOpen(true);
-    }
-  };
-
-  const closeMediaModal = () => {
-    if (onCloseMediaModal) {
-      onCloseMediaModal();
-    } else {
-      setInternalMediaModalOpen(false);
-    }
-  };
+  const openMediaModal = () => setMediaModalOpen(true);
+  const closeMediaModal = () => setMediaModalOpen(false);
 
   if (!editor) return null;
 

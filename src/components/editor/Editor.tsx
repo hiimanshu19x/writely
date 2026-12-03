@@ -25,9 +25,6 @@ interface EditorProps {
   setAutosaveStatus: (status: 'saving' | 'saved' | 'idle') => void;
   isFormattingOpen: boolean;
   onCloseFormatting: () => void;
-  isMobileMediaOpen?: boolean;
-  onOpenMobileMedia?: () => void;
-  onCloseMobileMedia?: () => void;
 }
 
 export default function Editor({
@@ -36,9 +33,6 @@ export default function Editor({
   setAutosaveStatus,
   isFormattingOpen,
   onCloseFormatting,
-  isMobileMediaOpen,
-  onOpenMobileMedia,
-  onCloseMobileMedia,
 }: EditorProps) {
   // Local state for title to ensure instant, zero-latency typing
   const [localTitle, setLocalTitle] = useState(note.title || '');
@@ -375,13 +369,7 @@ export default function Editor({
 
       {/* Mobile Sticky Toolbar */}
       <div className="md:hidden">
-        <MobileToolbar
-          editor={editor}
-          noteId={note.id}
-          isMediaModalOpen={isMobileMediaOpen}
-          onOpenMediaModal={onOpenMobileMedia}
-          onCloseMediaModal={onCloseMobileMedia}
-        />
+        <MobileToolbar editor={editor} noteId={note.id} />
       </div>
     </div>
   );

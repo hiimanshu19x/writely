@@ -25,6 +25,20 @@ export type FontFamilyId =
 
 export type FontSizeId = 'sm' | 'base' | 'lg';
 
+export type MediaCategory = 'image' | 'video' | 'audio' | 'file';
+
+export interface MediaAttachment {
+  id: string;
+  noteId: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  category: MediaCategory;
+  duration?: number;
+  data: ArrayBuffer | Blob;
+  createdAt: number;
+}
+
 export interface Note {
   id: string;
   title: string;

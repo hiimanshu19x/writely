@@ -27,6 +27,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import SettingsModal from '@/components/modals/SettingsModal';
 import AppSplashScreen from '@/components/AppSplashScreen';
 import { exportFullBackup } from '@/lib/backup';
+import { deleteNoteMediaAttachments } from '@/lib/media-utils';
 import { Plus, BookOpen, Sparkles } from 'lucide-react';
 
 export default function WritelyApp() {
@@ -269,6 +270,7 @@ export default function WritelyApp() {
   const handlePermanentlyDelete = useCallback(
     async (id: string) => {
       await db.notes.delete(id);
+      await deleteNoteMediaAttachments(id);
       const updated = await reloadNotes();
       if (activeNoteId === id) {
         const nextActive = updated.find((n) => n.isDeleted) || updated[0];
@@ -281,7 +283,12 @@ export default function WritelyApp() {
   // Empty trash
   const handleEmptyTrash = useCallback(async () => {
     const trashed = notes.filter((n) => n.isDeleted);
-    await Promise.all(trashed.map((n) => db.notes.delete(n.id)));
+    await Promise.all(
+      trashed.map(async (n) => {
+        await db.notes.delete(n.id);
+        await deleteNoteMediaAttachments(n.id);
+      })
+    );
     const updated = await reloadNotes();
     const nextActive = updated.find((n) => !n.isDeleted);
     setActiveNoteId(nextActive ? nextActive.id : null);

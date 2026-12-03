@@ -1,14 +1,20 @@
 import Dexie, { type Table } from 'dexie';
-import { Note } from '@/types/note';
+import { Note, MediaAttachment } from '@/types/note';
 
 export class WritelyDatabase extends Dexie {
   notes!: Table<Note, string>;
+  media!: Table<MediaAttachment, string>;
 
   constructor() {
     super('WritelyDB');
     // Version 1 of the schema
     this.version(1).stores({
       notes: 'id, title, plainText, createdAt, updatedAt, favorite, isDeleted, deletedAt, *tags',
+    });
+    // Version 2: local-only binary media attachments table
+    this.version(2).stores({
+      notes: 'id, title, plainText, createdAt, updatedAt, favorite, isDeleted, deletedAt, *tags',
+      media: 'id, noteId, category, createdAt',
     });
   }
 }

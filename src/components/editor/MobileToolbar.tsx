@@ -3,6 +3,7 @@
 import React, { useState, useRef } from 'react';
 import { type Editor } from '@tiptap/react';
 import { openExternalLink, normalizeUrl } from '@/lib/link-utils';
+import MediaAttachWidget from './MediaAttachWidget';
 import {
   Bold,
   Italic,
@@ -14,6 +15,7 @@ import {
   Quote,
   Code,
   Link as LinkIcon,
+  Paperclip,
   ExternalLink,
   Trash2,
   X,
@@ -24,10 +26,12 @@ import {
 
 interface MobileToolbarProps {
   editor: Editor | null;
+  noteId: string;
 }
 
-export default function MobileToolbar({ editor }: MobileToolbarProps) {
+export default function MobileToolbar({ editor, noteId }: MobileToolbarProps) {
   const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [mediaModalOpen, setMediaModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
@@ -262,6 +266,20 @@ export default function MobileToolbar({ editor }: MobileToolbarProps) {
           <LinkIcon className="w-5 h-5" />
         </button>
 
+        {/* Attach Media */}
+        <button
+          type="button"
+          onClick={() => setMediaModalOpen(true)}
+          aria-label="Attach Media"
+          className={`min-w-[44px] h-[44px] flex items-center justify-center rounded-lg transition-all active:scale-95 ${
+            mediaModalOpen
+              ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)]'
+              : 'text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+          }`}
+        >
+          <Paperclip className="w-5 h-5" />
+        </button>
+
         {/* Highlight */}
         <button
           type="button"
@@ -349,6 +367,36 @@ export default function MobileToolbar({ editor }: MobileToolbarProps) {
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Attach Media Bottom Sheet */}
+      {mediaModalOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="flex-1" onClick={() => setMediaModalOpen(false)} />
+          <div className="bg-[var(--bg-dialog)] border-t border-[var(--border-subtle)] rounded-t-2xl p-4 shadow-2xl safe-bottom max-w-lg mx-auto w-full animate-in slide-in-from-bottom-5 duration-200 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Paperclip className="w-4 h-4 text-[var(--accent-main)]" />
+                <span className="text-sm font-semibold text-[var(--text-main)]">
+                  Attach Media
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMediaModalOpen(false)}
+                className="p-1 rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-card-hover)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <MediaAttachWidget
+              editor={editor}
+              noteId={noteId}
+              onAttached={() => setMediaModalOpen(false)}
+            />
           </div>
         </div>
       )}

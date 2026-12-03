@@ -13,6 +13,8 @@ import TextAlign from '@tiptap/extension-text-align';
 
 import { Note } from '@/types/note';
 import { extractPlainText } from '@/lib/db';
+import { saveMediaAttachment } from '@/lib/media-utils';
+import { MediaExtension, insertMediaAttachmentNode } from './MediaExtension';
 import FormattingSidebar from './FormattingSidebar';
 import MobileToolbar from './MobileToolbar';
 import LinkBubbleCard from './LinkBubbleCard';
@@ -35,10 +37,14 @@ export default function Editor({
   // Local state for title to ensure instant, zero-latency typing
   const [localTitle, setLocalTitle] = useState(note.title || '');
   const [activeLink, setActiveLink] = useState<{ href: string; rect: DOMRect } | null>(null);
+  const [isDraggingMedia, setIsDraggingMedia] = useState(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const titleDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const contentDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const isInternalChangeRef = useRef(false);
+  const noteIdRef = useRef(note.id);
+  noteIdRef.current = note.id;
+  const editorInstanceRef = useRef<ReturnType<typeof useEditor>>(null);
 
   // Sync local title when switching notes
   useEffect(() => {
@@ -111,6 +117,7 @@ export default function Editor({
       TextAlign.configure({
         types: ['heading', 'paragraph'],
       }),
+      MediaExtension,
     ],
     content: note.content || '',
     editorProps: {
@@ -130,6 +137,40 @@ export default function Editor({
         }
         return false;
       },
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+        const files = event.dataTransfer?.files;
+        if (!files || files.length === 0) return false;
+        event.preventDefault();
+        setIsDraggingMedia(false);
+        const currentEditor = editorInstanceRef.current;
+        const currentNoteId = noteIdRef.current;
+        if (!currentEditor || !currentNoteId) return true;
+
+        (async () => {
+          for (const file of Array.from(files)) {
+            const attachment = await saveMediaAttachment(currentNoteId, file);
+            insertMediaAttachmentNode(currentEditor, attachment);
+          }
+        })();
+        return true;
+      },
+      handlePaste: (view, event) => {
+        const files = event.clipboardData?.files;
+        if (!files || files.length === 0) return false;
+        event.preventDefault();
+        const currentEditor = editorInstanceRef.current;
+        const currentNoteId = noteIdRef.current;
+        if (!currentEditor || !currentNoteId) return true;
+
+        (async () => {
+          for (const file of Array.from(files)) {
+            const attachment = await saveMediaAttachment(currentNoteId, file);
+            insertMediaAttachmentNode(currentEditor, attachment);
+          }
+        })();
+        return true;
+      },
     },
     onUpdate: ({ editor }) => {
       isInternalChangeRef.current = true;
@@ -138,6 +179,8 @@ export default function Editor({
     },
     immediatelyRender: false,
   });
+
+  editorInstanceRef.current = editor;
 
   // Keep editor content in sync when a different note is selected
   useEffect(() => {
@@ -218,7 +261,47 @@ export default function Editor({
   };
 
   return (
-    <div className="flex-1 flex h-full overflow-hidden relative bg-[var(--bg-editor)]">
+    <div
+      className="flex-1 flex h-full overflow-hidden relative bg-[var(--bg-editor)]"
+      onDragOver={(e) => {
+        if (e.dataTransfer?.types?.includes('Files')) {
+          e.preventDefault();
+          if (!isDraggingMedia) setIsDraggingMedia(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target || !e.currentTarget.contains(e.relatedTarget as Node)) {
+          setIsDraggingMedia(false);
+        }
+      }}
+      onDrop={(e) => {
+        setIsDraggingMedia(false);
+        if (e.defaultPrevented) return;
+        const files = e.dataTransfer?.files;
+        if (files && files.length > 0 && editorInstanceRef.current) {
+          e.preventDefault();
+          const currentEditor = editorInstanceRef.current;
+          const currentNoteId = noteIdRef.current;
+          (async () => {
+            for (const file of Array.from(files)) {
+              const attachment = await saveMediaAttachment(currentNoteId, file);
+              insertMediaAttachmentNode(currentEditor, attachment);
+            }
+          })();
+        }
+      }}
+    >
+      {/* Drag-and-drop overlay */}
+      {isDraggingMedia && (
+        <div className="absolute inset-4 z-40 rounded-3xl border-2 border-dashed border-[var(--accent-main)] bg-[var(--bg-editor)]/85 backdrop-blur-xs flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-150">
+          <div className="px-5 py-3 rounded-2xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-xl text-sm font-semibold text-[var(--text-main)]">
+            Drop any media or file to attach locally
+          </div>
+          <span className="text-xs text-[var(--text-muted)] mt-1.5">
+            Images, videos, audio, voice files &amp; documents
+          </span>
+        </div>
+      )}
       {/* Editor Content Canvas (Scrollable) */}
       <div
         className="flex-1 flex flex-col h-full overflow-y-auto"
@@ -279,13 +362,14 @@ export default function Editor({
       {/* Web Formatting Sidebar Panel (Opened by click on Format button) */}
       <FormattingSidebar
         editor={editor}
+        noteId={note.id}
         isOpen={isFormattingOpen}
         onClose={onCloseFormatting}
       />
 
       {/* Mobile Sticky Toolbar */}
       <div className="md:hidden">
-        <MobileToolbar editor={editor} />
+        <MobileToolbar editor={editor} noteId={note.id} />
       </div>
     </div>
   );

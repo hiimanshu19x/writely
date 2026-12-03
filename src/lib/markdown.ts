@@ -64,6 +64,12 @@ export function tiptapJsonToMarkdown(node: JSONContent): string {
     return '---';
   }
 
+  if (node.type === 'mediaAttachment') {
+    const name = node.attrs?.name || 'Attachment';
+    const category = (node.attrs?.category || 'file').toUpperCase();
+    return `> 📎 **${category}**: ${name}`;
+  }
+
   return renderInline(node.content);
 }
 

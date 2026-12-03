@@ -388,4 +388,68 @@ assert.strictEqual(normalizeUrl('mailto:test@writely.app'), 'mailto:test@writely
 
 console.log('✓ Test 16 Passed: Hyperlink clicking, LinkBubbleCard, mobile toolbar integration, and URL normalization verified.');
 
+// 17. Verify Local-Only Attach Media Feature (All Formats, Voice Notes, Images, Videos, Files)
+console.log('Test 17: Local-Only Attach Media Feature & Format Detection');
+import {
+  detectMediaCategory,
+  formatFileSize,
+  formatDuration,
+  getFileExtension,
+} from '../src/lib/media-utils.ts';
+
+assert.strictEqual(detectMediaCategory('image/png', 'photo.png'), 'image', 'Detects PNG image');
+assert.strictEqual(detectMediaCategory('', 'live_photo.heic'), 'image', 'Detects HEIC image via extension when MIME is empty');
+assert.strictEqual(detectMediaCategory('application/octet-stream', 'artwork.avif'), 'image', 'Detects AVIF image');
+assert.strictEqual(detectMediaCategory('video/mp4', 'clip.mp4'), 'video', 'Detects MP4 video');
+assert.strictEqual(detectMediaCategory('', 'movie.mkv'), 'video', 'Detects MKV video via extension');
+assert.strictEqual(detectMediaCategory('video/webm', 'voice-recording.opus'), 'audio', 'Detects OPUS audio even with webm container');
+assert.strictEqual(detectMediaCategory('audio/webm;codecs=opus', 'Voice Note.webm'), 'audio', 'Detects recorded voice note as audio');
+assert.strictEqual(detectMediaCategory('', 'song.flac'), 'audio', 'Detects FLAC audio via extension');
+assert.strictEqual(detectMediaCategory('application/pdf', 'contract.pdf'), 'file', 'Detects PDF as generic file');
+assert.strictEqual(detectMediaCategory('application/zip', 'archive.zip'), 'file', 'Detects ZIP as generic file');
+assert.strictEqual(detectMediaCategory('', 'design.fig'), 'file', 'Detects arbitrary format (.fig) as generic file');
+
+assert.strictEqual(formatFileSize(0), '0 B');
+assert.strictEqual(formatFileSize(512), '512 B');
+assert.strictEqual(formatFileSize(1536), '1.5 KB');
+assert.strictEqual(formatFileSize(5 * 1024 * 1024), '5.0 MB');
+assert.strictEqual(formatDuration(0), '0:00');
+assert.strictEqual(formatDuration(65), '1:05');
+assert.strictEqual(getFileExtension('vacation.mov', 'video/quicktime'), 'MOV');
+assert.strictEqual(getFileExtension('recording', 'audio/webm;codecs=opus'), 'WEBM');
+
+// Markdown export for mediaAttachment nodes
+const docWithMedia = {
+  type: 'doc',
+  content: [
+    {
+      type: 'mediaAttachment',
+      attrs: { mediaId: 'm1', name: 'Voice Note.webm', category: 'audio', size: 2048 },
+    },
+  ],
+};
+const mdWithMedia = tiptapJsonToMarkdown(docWithMedia);
+assert.ok(mdWithMedia.includes('Voice Note.webm'), 'Markdown export preserves media attachment name');
+
+// Verify database schema version 2 & UI wiring
+const dbSource = fs.readFileSync(path.resolve('./src/lib/db.ts'), 'utf8');
+assert.ok(dbSource.includes('this.version(2)'), 'IndexedDB must upgrade to version 2');
+assert.ok(dbSource.includes('media:'), 'IndexedDB must define media table');
+
+assert.ok(formatSidebarSource.includes('<MediaAttachWidget'), 'Format panel must render MediaAttachWidget');
+assert.ok(mobileToolbarSource.includes('<MediaAttachWidget'), 'MobileToolbar must render MediaAttachWidget');
+assert.ok(editorSource.includes('MediaExtension'), 'Editor must register MediaExtension');
+assert.ok(editorSource.includes('handleDrop'), 'Editor must handle drag-and-drop media files');
+assert.ok(editorSource.includes('handlePaste'), 'Editor must handle pasted media files');
+
+const widgetSource = fs.readFileSync(path.resolve('./src/components/editor/MediaAttachWidget.tsx'), 'utf8');
+assert.ok(widgetSource.includes('accept="*/*"'), 'MediaAttachWidget must support all file formats (*/*)');
+assert.ok(widgetSource.includes('getUserMedia'), 'MediaAttachWidget must support local voice recording');
+assert.ok(widgetSource.includes('Local only'), 'MediaAttachWidget must clearly indicate local-only storage');
+
+const pageSource = fs.readFileSync(path.resolve('./src/app/page.tsx'), 'utf8');
+assert.ok(pageSource.includes('deleteNoteMediaAttachments'), 'Permanent note deletion must clean up local media attachments');
+
+console.log('✓ Test 17 Passed: Local-only attach media (voice, images, video, all file formats) verified.');
+
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

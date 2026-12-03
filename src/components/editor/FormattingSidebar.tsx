@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { type Editor } from '@tiptap/react';
 import { openExternalLink, normalizeUrl } from '@/lib/link-utils';
+import MediaAttachWidget from './MediaAttachWidget';
 import {
   X,
   Bold,
@@ -35,12 +36,14 @@ import {
 
 interface FormattingSidebarProps {
   editor: Editor | null;
+  noteId: string;
   isOpen: boolean;
   onClose: () => void;
 }
 
 export default function FormattingSidebar({
   editor,
+  noteId,
   isOpen,
   onClose,
 }: FormattingSidebarProps) {
@@ -185,6 +188,9 @@ export default function FormattingSidebar({
             </button>
           </div>
         </div>
+
+        {/* Attach Media (Local Only) */}
+        <MediaAttachWidget editor={editor} noteId={noteId} />
 
         {/* Text Structure / Headings */}
         <div>

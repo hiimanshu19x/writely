@@ -12,6 +12,7 @@ import {
   Check,
   RotateCw,
   SlidersHorizontal,
+  Paperclip,
 } from 'lucide-react';
 import { Note } from '@/types/note';
 
@@ -29,6 +30,8 @@ interface EditorHeaderProps {
   onBackToMobileList?: () => void;
   isFormattingOpen?: boolean;
   onToggleFormatting?: () => void;
+  isMobileMediaOpen?: boolean;
+  onToggleMobileMedia?: () => void;
 }
 
 export default function EditorHeader({
@@ -45,6 +48,8 @@ export default function EditorHeader({
   onBackToMobileList,
   isFormattingOpen,
   onToggleFormatting,
+  isMobileMediaOpen,
+  onToggleMobileMedia,
 }: EditorHeaderProps) {
   return (
     <header className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/80 backdrop-blur-sm sticky top-0 z-20">
@@ -80,7 +85,9 @@ export default function EditorHeader({
           ) : (
             <>
               <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5] animate-check-pop" />
-              <span className="opacity-90 font-medium">Saved locally</span>
+              <span className="opacity-90 font-medium">
+                Saved<span className="hidden sm:inline"> locally</span>
+              </span>
             </>
           )}
         </div>
@@ -88,6 +95,24 @@ export default function EditorHeader({
 
       {/* Right controls */}
       <div className="flex items-center gap-1.5">
+        {/* Mobile Attach Media Pill Button */}
+        {isMobile && onToggleMobileMedia && (
+          <button
+            type="button"
+            onClick={onToggleMobileMedia}
+            title="Attach media (voice, images, video, files)"
+            aria-label="Attach Media"
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all active:scale-95 ${
+              isMobileMediaOpen
+                ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
+                : 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]/30'
+            }`}
+          >
+            <Paperclip className="w-3.5 h-3.5" />
+            <span>Attach</span>
+          </button>
+        )}
+
         {/* Toggle Formatting Sidebar (Web only) */}
         {!isMobile && onToggleFormatting && (
           <button

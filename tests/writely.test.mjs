@@ -438,6 +438,13 @@ assert.ok(dbSource.includes('media:'), 'IndexedDB must define media table');
 
 assert.ok(formatSidebarSource.includes('<MediaAttachWidget'), 'Format panel must render MediaAttachWidget');
 assert.ok(mobileToolbarSource.includes('<MediaAttachWidget'), 'MobileToolbar must render MediaAttachWidget');
+assert.ok(mobileToolbarSource.includes('createPortal('), 'MobileToolbar popups must render via createPortal outside backdrop-blur container');
+assert.ok(mobileToolbarSource.includes('variant="popup"'), 'MobileToolbar must render MediaAttachWidget in clear popup variant');
+assert.ok(mobileToolbarSource.includes('<span>Attach</span>'), 'MobileToolbar must visibly pin an Attach button');
+
+const editorHeaderSource = fs.readFileSync(path.resolve('./src/components/editor/EditorHeader.tsx'), 'utf8');
+assert.ok(editorHeaderSource.includes('onToggleMobileMedia'), 'EditorHeader must expose mobile Attach Media trigger');
+
 assert.ok(editorSource.includes('MediaExtension'), 'Editor must register MediaExtension');
 assert.ok(editorSource.includes('handleDrop'), 'Editor must handle drag-and-drop media files');
 assert.ok(editorSource.includes('handlePaste'), 'Editor must handle pasted media files');

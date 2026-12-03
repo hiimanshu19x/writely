@@ -38,12 +38,14 @@ interface MediaAttachWidgetProps {
   editor: Editor;
   noteId: string;
   onAttached?: () => void;
+  variant?: 'sidebar' | 'popup';
 }
 
 export default function MediaAttachWidget({
   editor,
   noteId,
   onAttached,
+  variant = 'sidebar',
 }: MediaAttachWidgetProps) {
   const [attachments, setAttachments] = useState<MediaAttachment[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -348,20 +350,22 @@ export default function MediaAttachWidget({
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      {/* Header row with local-only badge */}
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
-          Attach Media
-        </span>
-        <span
-          title="Media files stay strictly on your device in local IndexedDB"
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-muted)]"
-        >
-          <HardDrive className="w-2.5 h-2.5 text-[var(--accent-main)]" />
-          <span>Local only</span>
-        </span>
-      </div>
+    <div className={`flex flex-col ${variant === 'popup' ? 'gap-3.5' : 'gap-2.5'}`}>
+      {/* Header row with local-only badge (sidebar renders header; popup header is provided by dialog) */}
+      {variant === 'sidebar' && (
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+            Attach Media
+          </span>
+          <span
+            title="Media files stay strictly on your device in local IndexedDB"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[10px] font-medium text-[var(--text-muted)]"
+          >
+            <HardDrive className="w-2.5 h-2.5 text-[var(--accent-main)]" />
+            <span>Local only</span>
+          </span>
+        </div>
+      )}
 
       {/* Hidden File Inputs supporting all formats */}
       <input
@@ -495,35 +499,89 @@ export default function MediaAttachWidget({
         </div>
       ) : (
         /* 2x2 Quick Media Attach Grid */
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className={`grid grid-cols-2 ${variant === 'popup' ? 'gap-2.5' : 'gap-1.5'}`}>
           <button
             type="button"
             disabled={isProcessing}
             onClick={startVoiceRecording}
-            className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50"
+            className={
+              variant === 'popup'
+                ? 'flex items-center gap-3 p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] active:scale-[0.97] transition-all disabled:opacity-50'
+                : 'flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50'
+            }
           >
-            <Mic className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-            <span className="font-medium truncate">Voice Note</span>
+            {variant === 'popup' ? (
+              <>
+                <span className="w-9 h-9 rounded-xl bg-rose-500/12 text-rose-500 flex items-center justify-center shrink-0">
+                  <Mic className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">Voice Note</div>
+                  <div className="text-[10px] text-[var(--text-muted)] truncate">Record mic</div>
+                </div>
+              </>
+            ) : (
+              <>
+                <Mic className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                <span className="font-medium truncate">Voice Note</span>
+              </>
+            )}
           </button>
 
           <button
             type="button"
             disabled={isProcessing}
             onClick={() => imageInputRef.current?.click()}
-            className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50"
+            className={
+              variant === 'popup'
+                ? 'flex items-center gap-3 p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] active:scale-[0.97] transition-all disabled:opacity-50'
+                : 'flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50'
+            }
           >
-            <ImageIcon className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-            <span className="font-medium truncate">Image</span>
+            {variant === 'popup' ? (
+              <>
+                <span className="w-9 h-9 rounded-xl bg-sky-500/12 text-sky-500 flex items-center justify-center shrink-0">
+                  <ImageIcon className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">Images</div>
+                  <div className="text-[10px] text-[var(--text-muted)] truncate">All formats</div>
+                </div>
+              </>
+            ) : (
+              <>
+                <ImageIcon className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                <span className="font-medium truncate">Image</span>
+              </>
+            )}
           </button>
 
           <button
             type="button"
             disabled={isProcessing}
             onClick={() => videoInputRef.current?.click()}
-            className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50"
+            className={
+              variant === 'popup'
+                ? 'flex items-center gap-3 p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] active:scale-[0.97] transition-all disabled:opacity-50'
+                : 'flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50'
+            }
           >
-            <Video className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-            <span className="font-medium truncate">Video File</span>
+            {variant === 'popup' ? (
+              <>
+                <span className="w-9 h-9 rounded-xl bg-purple-500/12 text-purple-500 flex items-center justify-center shrink-0">
+                  <Video className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">Video File</div>
+                  <div className="text-[10px] text-[var(--text-muted)] truncate">MP4, MOV, MKV</div>
+                </div>
+              </>
+            ) : (
+              <>
+                <Video className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                <span className="font-medium truncate">Video File</span>
+              </>
+            )}
           </button>
 
           <button
@@ -531,10 +589,28 @@ export default function MediaAttachWidget({
             disabled={isProcessing}
             onClick={() => anyFileInputRef.current?.click()}
             title="Attach audio, PDF, archive, document, or any file format"
-            className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50"
+            className={
+              variant === 'popup'
+                ? 'flex items-center gap-3 p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] active:scale-[0.97] transition-all disabled:opacity-50'
+                : 'flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-xs text-left text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] hover:border-[var(--accent-main)]/50 transition-all active:scale-[0.98] disabled:opacity-50'
+            }
           >
-            <Paperclip className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span className="font-medium truncate">Any File</span>
+            {variant === 'popup' ? (
+              <>
+                <span className="w-9 h-9 rounded-xl bg-amber-500/12 text-amber-500 flex items-center justify-center shrink-0">
+                  <Paperclip className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">Any File</div>
+                  <div className="text-[10px] text-[var(--text-muted)] truncate">PDF, zip, docs</div>
+                </div>
+              </>
+            ) : (
+              <>
+                <Paperclip className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span className="font-medium truncate">Any File</span>
+              </>
+            )}
           </button>
         </div>
       )}

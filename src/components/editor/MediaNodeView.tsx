@@ -288,6 +288,14 @@ export default function MediaNodeView({ node, deleteNode, selected }: NodeViewPr
               <span className="font-mono">{formatFileSize(size)}</span>
               <button
                 type="button"
+                onClick={handleDownload}
+                className="md:hidden p-1 text-[var(--text-muted)]"
+                aria-label="Download image"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
                 onClick={handleRemove}
                 className="md:hidden p-1 text-[var(--danger-main)]"
                 aria-label="Remove image"

@@ -46,6 +46,8 @@ export default function WritelyApp() {
 
   // Web formatting side panel state (toggleable by click)
   const [isFormattingOpen, setIsFormattingOpen] = useState(false);
+  // Mobile attach media popup state
+  const [isMobileMediaOpen, setIsMobileMediaOpen] = useState(false);
 
   // Preferences
   const [theme, setTheme] = useState<ThemeId>('paper');
@@ -599,9 +601,14 @@ export default function WritelyApp() {
                   }
                 }}
                 isMobile={isMobile}
-                onBackToMobileList={() => setMobileView('home')}
+                onBackToMobileList={() => {
+                  setIsMobileMediaOpen(false);
+                  setMobileView('home');
+                }}
                 isFormattingOpen={isFormattingOpen}
                 onToggleFormatting={() => setIsFormattingOpen((prev) => !prev)}
+                isMobileMediaOpen={isMobileMediaOpen}
+                onToggleMobileMedia={() => setIsMobileMediaOpen((prev) => !prev)}
               />
 
               {/* Main Tiptap Writing Editor */}
@@ -612,6 +619,9 @@ export default function WritelyApp() {
                 setAutosaveStatus={setAutosaveStatus}
                 isFormattingOpen={isFormattingOpen}
                 onCloseFormatting={() => setIsFormattingOpen(false)}
+                isMobileMediaOpen={isMobileMediaOpen}
+                onOpenMobileMedia={() => setIsMobileMediaOpen(true)}
+                onCloseMobileMedia={() => setIsMobileMediaOpen(false)}
               />
             </>
           ) : (

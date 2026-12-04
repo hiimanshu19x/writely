@@ -19,6 +19,7 @@ import {
   ChevronRight,
   PanelLeftClose,
   Check,
+  Pin,
 } from 'lucide-react';
 import { Note, NoteFilter, ThemeId } from '@/types/note';
 import NoteListItem from './NoteListItem';
@@ -29,6 +30,7 @@ interface SidebarProps {
   onSelectNote: (id: string) => void;
   onCreateNote: () => void;
   onToggleFavorite: (id: string) => void;
+  onTogglePin?: (id: string) => void;
   onToggleArchive?: (id: string) => void;
   onDeleteTag?: (tag: string) => void;
   selectedTag?: string | null;
@@ -48,6 +50,7 @@ export default function Sidebar({
   onSelectNote,
   onCreateNote,
   onToggleFavorite,
+  onTogglePin,
   onToggleArchive,
   onDeleteTag,
   selectedTag: propSelectedTag,
@@ -401,18 +404,70 @@ export default function Sidebar({
             )}
           </div>
         ) : (
-          filteredNotes.map((note) => (
-            <NoteListItem
-              key={note.id}
-              note={note}
-              isActive={note.id === activeNoteId}
-              onSelect={() => onSelectNote(note.id)}
-              onToggleFavorite={(e) => {
-                e.stopPropagation();
-                onToggleFavorite(note.id);
-              }}
-            />
-          ))
+          (() => {
+            const pinnedNotes =
+              currentFilter !== 'trash' ? filteredNotes.filter((n) => n.pinned) : [];
+            const regularNotes =
+              currentFilter !== 'trash' ? filteredNotes.filter((n) => !n.pinned) : filteredNotes;
+
+            return (
+              <>
+                {pinnedNotes.length > 0 && (
+                  <>
+                    <div className="px-2.5 pt-1 pb-0.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-main)]">
+                      <Pin className="w-2.5 h-2.5 fill-current -rotate-12" />
+                      <span>Pinned ({pinnedNotes.length})</span>
+                    </div>
+                    {pinnedNotes.map((note) => (
+                      <NoteListItem
+                        key={note.id}
+                        note={note}
+                        isActive={note.id === activeNoteId}
+                        onSelect={() => onSelectNote(note.id)}
+                        onToggleFavorite={(e) => {
+                          e.stopPropagation();
+                          onToggleFavorite(note.id);
+                        }}
+                        onTogglePin={
+                          onTogglePin
+                            ? (e) => {
+                                e.stopPropagation();
+                                onTogglePin(note.id);
+                              }
+                            : undefined
+                        }
+                      />
+                    ))}
+                    {regularNotes.length > 0 && (
+                      <div className="px-2.5 pt-2.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                        Notes
+                      </div>
+                    )}
+                  </>
+                )}
+                {regularNotes.map((note) => (
+                  <NoteListItem
+                    key={note.id}
+                    note={note}
+                    isActive={note.id === activeNoteId}
+                    onSelect={() => onSelectNote(note.id)}
+                    onToggleFavorite={(e) => {
+                      e.stopPropagation();
+                      onToggleFavorite(note.id);
+                    }}
+                    onTogglePin={
+                      onTogglePin
+                        ? (e) => {
+                            e.stopPropagation();
+                            onTogglePin(note.id);
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
+              </>
+            );
+          })()
         )}
       </div>
 

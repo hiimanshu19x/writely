@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   Star,
+  Pin,
   Download,
   Trash2,
   Archive,
@@ -21,6 +22,7 @@ interface EditorHeaderProps {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   onToggleFavorite: () => void;
+  onTogglePin?: () => void;
   onToggleArchive?: () => void;
   onOpenExport: () => void;
   onOpenInfo: () => void;
@@ -37,6 +39,7 @@ export default function EditorHeader({
   sidebarOpen,
   onToggleSidebar,
   onToggleFavorite,
+  onTogglePin,
   onToggleArchive,
   onOpenExport,
   onOpenInfo,
@@ -80,7 +83,9 @@ export default function EditorHeader({
           ) : (
             <>
               <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5] animate-check-pop" />
-              <span className="opacity-90 font-medium">Saved locally</span>
+              <span className="opacity-90 font-medium">
+                Saved<span className="hidden min-[400px]:inline"> locally</span>
+              </span>
             </>
           )}
         </div>
@@ -111,6 +116,26 @@ export default function EditorHeader({
             {isFormattingOpen && (
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-main)] ml-0.5 animate-pulse-subtle" />
             )}
+          </button>
+        )}
+
+        {/* Pin toggle */}
+        {onTogglePin && !note.isDeleted && (
+          <button
+            onClick={onTogglePin}
+            title={note.pinned ? 'Unpin note' : 'Pin note to top'}
+            className={`p-1.5 rounded-lg transition-all active:scale-90 ${
+              note.pinned
+                ? 'text-[var(--accent-main)] bg-[var(--accent-subtle)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+            }`}
+            aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
+          >
+            <Pin
+              className={`w-4 h-4 transition-transform ${
+                note.pinned ? 'fill-current -rotate-12' : ''
+              }`}
+            />
           </button>
         )}
 

@@ -200,6 +200,20 @@ export default function WritelyApp() {
     [notes]
   );
 
+  // Toggle pin
+  const handleTogglePin = useCallback(
+    async (id: string) => {
+      const note = notes.find((n) => n.id === id);
+      if (!note) return;
+      const nextPinned = !note.pinned;
+      await db.notes.update(id, { pinned: nextPinned });
+      setNotes((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, pinned: nextPinned } : n))
+      );
+    },
+    [notes]
+  );
+
   // Toggle archive
   const handleToggleArchive = useCallback(
     async (id: string) => {
@@ -450,6 +464,7 @@ export default function WritelyApp() {
             onSelectNote={handleSelectNote}
             onCreateNote={handleCreateNote}
             onToggleFavorite={handleToggleFavorite}
+            onTogglePin={handleTogglePin}
             onToggleArchive={handleToggleArchive}
             onDeleteNote={handleDeleteNoteFromList}
             onRestoreNote={handleRestoreNote}
@@ -484,6 +499,7 @@ export default function WritelyApp() {
             onSelectNote={handleSelectNote}
             onCreateNote={handleCreateNote}
             onToggleFavorite={handleToggleFavorite}
+            onTogglePin={handleTogglePin}
             onToggleArchive={handleToggleArchive}
             onDeleteTag={handleRequestDeleteTag}
             selectedTag={selectedTag}
@@ -578,6 +594,7 @@ export default function WritelyApp() {
                 sidebarOpen={sidebarOpen}
                 onToggleSidebar={handleToggleSidebar}
                 onToggleFavorite={() => handleToggleFavorite(activeNote.id)}
+                onTogglePin={() => handleTogglePin(activeNote.id)}
                 onToggleArchive={() => handleToggleArchive(activeNote.id)}
                 onOpenExport={() => setIsExportOpen(true)}
                 onOpenInfo={() => setIsInfoOpen(true)}
@@ -664,6 +681,7 @@ export default function WritelyApp() {
         }}
         onViewTrash={() => setCurrentFilter('trash')}
         onViewArchive={() => setCurrentFilter('archive')}
+        onTogglePinNote={() => activeNote && !activeNote.isDeleted && handleTogglePin(activeNote.id)}
         onToggleArchiveNote={() => activeNote && handleToggleArchive(activeNote.id)}
         onToggleFormatting={() => setIsFormattingOpen((prev) => !prev)}
       />

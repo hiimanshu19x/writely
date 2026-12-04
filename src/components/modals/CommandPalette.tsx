@@ -15,6 +15,7 @@ import {
   Clock,
   ArrowRight,
   SlidersHorizontal,
+  Pin,
 } from 'lucide-react';
 import { Note, ThemeId, FontFamilyId } from '@/types/note';
 
@@ -34,6 +35,7 @@ interface CommandPaletteProps {
   onDeleteCurrentNote: () => void;
   onViewTrash: () => void;
   onViewArchive?: () => void;
+  onTogglePinNote?: () => void;
   onToggleArchiveNote?: () => void;
   onToggleFormatting?: () => void;
 }
@@ -54,6 +56,7 @@ export default function CommandPalette({
   onDeleteCurrentNote,
   onViewTrash,
   onViewArchive,
+  onTogglePinNote,
   onToggleArchiveNote,
   onToggleFormatting,
 }: CommandPaletteProps) {
@@ -194,6 +197,12 @@ export default function CommandPalette({
         action: () => onToggleFormatting?.(),
       },
       {
+        id: 'cmd-toggle-pin',
+        title: 'Pin / Unpin current note',
+        icon: Pin,
+        action: () => onTogglePinNote?.(),
+      },
+      {
         id: 'cmd-archive',
         title: 'View Archive',
         icon: Archive,
@@ -232,6 +241,7 @@ export default function CommandPalette({
     onToggleSidebar,
     onViewTrash,
     onViewArchive,
+    onTogglePinNote,
     onToggleArchiveNote,
     onDeleteCurrentNote,
   ]);

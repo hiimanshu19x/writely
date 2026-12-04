@@ -9,6 +9,7 @@ interface NoteListItemProps {
   isActive: boolean;
   onSelect: () => void;
   onToggleFavorite: (e: React.MouseEvent) => void;
+  onTogglePin?: (e: React.MouseEvent) => void;
 }
 
 export default function NoteListItem({
@@ -16,6 +17,7 @@ export default function NoteListItem({
   isActive,
   onSelect,
   onToggleFavorite,
+  onTogglePin,
 }: NoteListItemProps) {
   // Format timestamp
   const formatDate = (timestamp: number) => {
@@ -73,9 +75,25 @@ export default function NoteListItem({
           {note.title.trim() || 'Untitled Note'}
         </span>
 
-        <div className="flex items-center gap-1 shrink-0">
-          {note.pinned && (
-            <Pin className="w-3 h-3 text-[var(--accent-main)] fill-[var(--accent-main)]" />
+        <div className="flex items-center gap-0.5 shrink-0">
+          {onTogglePin && !note.isDeleted && (
+            <button
+              type="button"
+              onClick={onTogglePin}
+              className={`p-1 rounded-md transition-all active:scale-90 ${
+                note.pinned
+                  ? 'opacity-100 text-[var(--accent-main)]'
+                  : 'opacity-0 group-hover:opacity-60 hover:opacity-100 text-[var(--text-muted)] hover:bg-[var(--bg-card)]'
+              }`}
+              title={note.pinned ? 'Unpin note' : 'Pin note to top'}
+              aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
+            >
+              <Pin
+                className={`w-3.5 h-3.5 transition-transform ${
+                  note.pinned ? 'fill-current -rotate-12' : ''
+                }`}
+              />
+            </button>
           )}
 
           <button

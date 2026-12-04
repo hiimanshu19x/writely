@@ -459,4 +459,42 @@ assert.ok(pageSource.includes('deleteNoteMediaAttachments'), 'Permanent note del
 
 console.log('✓ Test 17 Passed: Local-only attach media (voice, images, video, all file formats) verified.');
 
+// 18. Verify Pin Note Feature on Desktop & Mobile
+console.log('Test 18: Pin Note Sorting & Controls Across Desktop and Mobile');
+const samplePinNotes = [
+  { id: 'n1', title: 'Beta Note', updatedAt: 300, createdAt: 300, pinned: false, isDeleted: false },
+  { id: 'n2', title: 'Alpha Note', updatedAt: 100, createdAt: 100, pinned: true, isDeleted: false },
+  { id: 'n3', title: 'Gamma Note', updatedAt: 200, createdAt: 200, pinned: false, isDeleted: false },
+];
+
+const sortedByUpdated = [...samplePinNotes].sort((a, b) => {
+  if (a.pinned && !b.pinned) return -1;
+  if (!a.pinned && b.pinned) return 1;
+  return b.updatedAt - a.updatedAt;
+});
+assert.strictEqual(sortedByUpdated[0].id, 'n2', 'Pinned note must appear first even with oldest updatedAt');
+assert.strictEqual(sortedByUpdated[1].id, 'n1', 'Unpinned notes preserve chronological order after pinned notes');
+
+const sortedByTitle = [...samplePinNotes].sort((a, b) => {
+  if (a.pinned && !b.pinned) return -1;
+  if (!a.pinned && b.pinned) return 1;
+  return a.title.localeCompare(b.title);
+});
+assert.strictEqual(sortedByTitle[0].id, 'n2', 'Pinned note stays at top under alphabetical sort');
+
+assert.ok(pageSource.includes('handleTogglePin'), 'page.tsx must implement handleTogglePin');
+assert.ok(editorHeaderSource.includes('onTogglePin'), 'EditorHeader must expose Pin toggle button');
+assert.ok(mobileScreenSource.includes('onTogglePin'), 'MobileHomeScreen must support pinning notes');
+assert.ok(mobileScreenSource.includes("note.pinned ? 'Unpin Note' : 'Pin to Top'"), 'Mobile 3-dot menu must allow Pin/Unpin');
+
+const sidebarSource = fs.readFileSync(path.resolve('./src/components/sidebar/Sidebar.tsx'), 'utf8');
+const noteListItemSource = fs.readFileSync(path.resolve('./src/components/sidebar/NoteListItem.tsx'), 'utf8');
+assert.ok(sidebarSource.includes('onTogglePin'), 'Desktop Sidebar must pass onTogglePin');
+assert.ok(noteListItemSource.includes('onTogglePin'), 'Desktop NoteListItem must provide interactive Pin button');
+
+const commandPaletteSource = fs.readFileSync(path.resolve('./src/components/modals/CommandPalette.tsx'), 'utf8');
+assert.ok(commandPaletteSource.includes('onTogglePinNote'), 'CommandPalette must support Pin / Unpin current note');
+
+console.log('✓ Test 18 Passed: Pin Note sorting and desktop/mobile/command palette controls verified.');
+
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

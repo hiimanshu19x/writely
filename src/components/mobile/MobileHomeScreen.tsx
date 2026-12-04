@@ -20,6 +20,7 @@ import {
   Tag,
   Sparkles,
   RotateCcw,
+  Pin,
 } from 'lucide-react';
 
 interface MobileHomeScreenProps {
@@ -28,6 +29,7 @@ interface MobileHomeScreenProps {
   onSelectNote: (id: string) => void;
   onCreateNote: () => void;
   onToggleFavorite: (id: string) => void;
+  onTogglePin?: (id: string) => void;
   onToggleArchive: (id: string) => void;
   onDeleteNote: (id: string) => void;
   onRestoreNote?: (id: string) => void;
@@ -129,6 +131,7 @@ export default function MobileHomeScreen({
   onSelectNote,
   onCreateNote,
   onToggleFavorite,
+  onTogglePin,
   onToggleArchive,
   onDeleteNote,
   onRestoreNote,
@@ -240,8 +243,12 @@ export default function MobileHomeScreen({
       );
     }
 
-    // Sorting
+    // Sorting (pinned notes stay at the top outside Trash)
     list.sort((a, b) => {
+      if (currentFilter !== 'trash') {
+        if (a.pinned && !b.pinned) return -1;
+        if (!a.pinned && b.pinned) return 1;
+      }
       if (sortBy === 'created') return b.createdAt - a.createdAt;
       if (sortBy === 'title') return a.title.localeCompare(b.title);
       return b.updatedAt - a.updatedAt;
@@ -674,7 +681,7 @@ export default function MobileHomeScreen({
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredNotes.map((note) => {
+              {filteredNotes.map((note, idx) => {
                 // Determine primary tag only if note actually has tags
                 const hasTags = note.tags && Array.isArray(note.tags) && note.tags.length > 0;
                 const rawTag = hasTags ? note.tags[0] : null;
@@ -687,11 +694,35 @@ export default function MobileHomeScreen({
                     : tagStyle.stripe
                   : 'transparent';
 
+                const prevNote = idx > 0 ? filteredNotes[idx - 1] : null;
+                const showPinnedHeader =
+                  currentFilter !== 'trash' && idx === 0 && Boolean(note.pinned);
+                const showOtherHeader =
+                  currentFilter !== 'trash' &&
+                  idx > 0 &&
+                  Boolean(prevNote?.pinned) &&
+                  !note.pinned;
+
                 return (
+                  <React.Fragment key={note.id}>
+                    {showPinnedHeader && (
+                      <div className="flex items-center gap-1.5 px-1 pt-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--accent-main)]">
+                        <Pin className="w-3 h-3 fill-current -rotate-12" />
+                        <span>Pinned</span>
+                      </div>
+                    )}
+                    {showOtherHeader && (
+                      <div className="flex items-center gap-1.5 px-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-faint)]">
+                        <span>Notes</span>
+                      </div>
+                    )}
                   <div
-                    key={note.id}
                     onClick={() => onSelectNote(note.id)}
-                    className={`relative group rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] p-4 shadow-xs hover:shadow-sm transition-all duration-200 active:scale-[0.99] cursor-pointer flex gap-3.5 ${
+                    className={`relative group rounded-2xl bg-[var(--bg-card)] border p-4 shadow-xs hover:shadow-sm transition-all duration-200 active:scale-[0.99] cursor-pointer flex gap-3.5 ${
+                      note.pinned && currentFilter !== 'trash'
+                        ? 'border-[var(--accent-main)]/35'
+                        : 'border-[var(--border-subtle)]'
+                    } ${
                       isMenuOpen ? 'z-30 ring-2 ring-[var(--accent-main)]/20' : 'z-0'
                     }`}
                   >
@@ -709,9 +740,14 @@ export default function MobileHomeScreen({
                     <div className="flex-1 min-w-0">
                       {/* Top Row: Title + Action Button */}
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-[15px] font-bold text-[var(--text-main)] truncate leading-snug">
-                          {note.title || 'Untitled note'}
-                        </h3>
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          {note.pinned && currentFilter !== 'trash' && (
+                            <Pin className="w-3.5 h-3.5 text-[var(--accent-main)] fill-current -rotate-12 shrink-0" />
+                          )}
+                          <h3 className="text-[15px] font-bold text-[var(--text-main)] truncate leading-snug">
+                            {note.title || 'Untitled note'}
+                          </h3>
+                        </div>
 
                         {/* Three Dots Menu Button */}
                         <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -767,6 +803,25 @@ export default function MobileHomeScreen({
                                   </>
                                 ) : (
                                   <>
+                                    {onTogglePin && (
+                                      <button
+                                        onClick={() => {
+                                          onTogglePin(note.id);
+                                          setMenuNoteId(null);
+                                        }}
+                                        className="w-full text-left px-3.5 py-2 hover:bg-[var(--bg-card-hover)] flex items-center gap-2.5 transition-colors"
+                                      >
+                                        <Pin
+                                          className={`w-3.5 h-3.5 ${
+                                            note.pinned
+                                              ? 'fill-current text-[var(--accent-main)] -rotate-12'
+                                              : 'text-[var(--text-muted)]'
+                                          }`}
+                                        />
+                                        <span>{note.pinned ? 'Unpin Note' : 'Pin to Top'}</span>
+                                      </button>
+                                    )}
+
                                     <button
                                       onClick={() => {
                                         onToggleFavorite(note.id);
@@ -824,7 +879,7 @@ export default function MobileHomeScreen({
                       </p>
 
                       {/* Footer Row: Tag Chip + Date + Status Badges */}
-                      <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                      <div className="flex items-center flex-wrap gap-2 text-[11px] text-[var(--text-muted)]">
                         {cleanTag && tagStyle && (
                           <span
                             style={{
@@ -834,6 +889,13 @@ export default function MobileHomeScreen({
                             className="px-2.5 py-0.5 rounded-full font-bold tracking-tight text-[10px]"
                           >
                             #{cleanTag}
+                          </span>
+                        )}
+
+                        {note.pinned && currentFilter !== 'trash' && (
+                          <span className="px-2 py-0.5 rounded-full bg-[var(--accent-subtle)] text-[var(--accent-main)] font-semibold text-[10px] flex items-center gap-1">
+                            <Pin className="w-2.5 h-2.5 fill-current -rotate-12" />
+                            <span>Pinned</span>
                           </span>
                         )}
 
@@ -850,6 +912,7 @@ export default function MobileHomeScreen({
                       </div>
                     </div>
                   </div>
+                  </React.Fragment>
                 );
               })}
             </div>

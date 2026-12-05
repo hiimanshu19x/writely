@@ -497,4 +497,37 @@ assert.ok(commandPaletteSource.includes('onTogglePinNote'), 'CommandPalette must
 
 console.log('✓ Test 18 Passed: Pin Note sorting and desktop/mobile/command palette controls verified.');
 
+// 19. Verify Writely Favicon & Dynamic Theme Favicon Reliability
+console.log('Test 19: Writely Favicon & Dynamic Theme Favicon System');
+assert.strictEqual(
+  fs.existsSync(path.resolve('./src/app/favicon.ico')),
+  false,
+  'Starter src/app/favicon.ico must be removed so Next.js does not override with create-next-app icon'
+);
+const publicFaviconPath = path.resolve('./public/favicon.ico');
+assert.ok(fs.existsSync(publicFaviconPath), 'public/favicon.ico must exist');
+const faviconBuf = fs.readFileSync(publicFaviconPath);
+assert.strictEqual(faviconBuf.readUInt16LE(0), 0, 'Valid ICO reserved header');
+assert.strictEqual(faviconBuf.readUInt16LE(2), 1, 'Valid ICO image type');
+assert.ok(faviconBuf.readUInt16LE(4) >= 3, 'ICO must include multiple resolutions (16, 32, 48)');
+
+import { buildThemeFaviconSvg } from '../src/lib/storage.ts';
+const paperFavicon = buildThemeFaviconSvg('paper');
+const oledFavicon = buildThemeFaviconSvg('oled');
+assert.ok(paperFavicon.startsWith('data:image/svg+xml,'), 'Produces SVG data URI');
+assert.ok(decodeURIComponent(paperFavicon).includes('#9C5B2B'), 'Paper favicon uses Paper accent');
+assert.ok(decodeURIComponent(oledFavicon).includes('#000000'), 'OLED favicon uses OLED background');
+
+const storageSource = fs.readFileSync(path.resolve('./src/lib/storage.ts'), 'utf8');
+assert.ok(storageSource.includes('buildThemeFaviconPng'), 'storage.ts generates PNG favicon for Safari & broad browser support');
+assert.ok(!storageSource.includes("link[rel*='icon']"), 'Must not use wildcard rel*=icon selector that corrupts apple-touch-icon');
+
+const layoutSource = fs.readFileSync(path.resolve('./src/app/layout.tsx'), 'utf8');
+assert.ok(layoutSource.includes("url: '/favicon.ico'"), 'layout.tsx metadata references /favicon.ico');
+assert.ok(layoutSource.includes("url: '/icons/icon.svg'"), 'layout.tsx metadata references /icons/icon.svg');
+assert.ok(!layoutSource.includes("link[rel*='icon']"), 'layout.tsx inline script must use exact icon rel selector');
+assert.ok(pageSource.includes('updateThemeFavicon(theme)'), 'page.tsx syncs dynamic favicon after hydration');
+
+console.log('✓ Test 19 Passed: Writely favicon.ico, dynamic SVG/PNG favicon generation, and hydration sync verified.');
+
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

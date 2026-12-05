@@ -48,20 +48,109 @@ export const THEME_FAVICON_COLORS: Record<ThemeId, { bg: string; fg: string }> =
   oled: { bg: '#000000', fg: '#FFFFFF' },
 };
 
+export function buildThemeFaviconSvg(theme: ThemeId): string {
+  const colors = THEME_FAVICON_COLORS[theme] || THEME_FAVICON_COLORS.paper;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="1" y="1" width="62" height="62" rx="16" fill="${colors.bg}" stroke="${colors.fg}" stroke-opacity="0.18" stroke-width="2"/><path d="M16 18 L24 46 L32 26 L40 46 L48 18" stroke="${colors.fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function buildThemeFaviconPng(theme: ThemeId): string | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const colors = THEME_FAVICON_COLORS[theme] || THEME_FAVICON_COLORS.paper;
+
+    // Rounded squircle tile
+    const x = 1, y = 1, w = 62, h = 62, r = 16;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    ctx.fillStyle = colors.bg;
+    ctx.fill();
+
+    // Subtle border for visibility on matching light/dark browser tabs
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.strokeStyle = colors.fg;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Signature 'W' monogram
+    ctx.beginPath();
+    ctx.moveTo(16, 18);
+    ctx.lineTo(24, 46);
+    ctx.lineTo(32, 26);
+    ctx.lineTo(40, 46);
+    ctx.lineTo(48, 18);
+    ctx.strokeStyle = colors.fg;
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
+}
+
 export function updateThemeFavicon(theme: ThemeId): void {
   if (typeof document === 'undefined') return;
-  const colors = THEME_FAVICON_COLORS[theme] || THEME_FAVICON_COLORS.paper;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${colors.bg}"/><path d="M16 18 L24 46 L32 26 L40 46 L48 18" stroke="${colors.fg}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
-  const svgUrl = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  const svgUrl = buildThemeFaviconSvg(theme);
+  const pngUrl = buildThemeFaviconPng(theme);
 
-  let link: HTMLLinkElement | null = document.querySelector("link[rel*='icon']");
-  if (!link) {
-    link = document.createElement('link');
-    link.rel = 'icon';
-    document.head.appendChild(link);
+  // Never match apple-touch-icon; only target standard icon links
+  const iconLinks = Array.from(
+    document.querySelectorAll<HTMLLinkElement>("link[rel='icon'], link[rel='shortcut icon']")
+  );
+
+  let hasSvgLink = false;
+  let hasPngLink = false;
+
+  for (const link of iconLinks) {
+    if (link.type === 'image/svg+xml' || link.href.endsWith('.svg') || link.href.startsWith('data:image/svg+xml')) {
+      link.type = 'image/svg+xml';
+      link.href = svgUrl;
+      hasSvgLink = true;
+    } else if (pngUrl) {
+      link.type = 'image/png';
+      link.setAttribute('sizes', '64x64');
+      link.href = pngUrl;
+      hasPngLink = true;
+    } else {
+      link.type = 'image/svg+xml';
+      link.removeAttribute('sizes');
+      link.href = svgUrl;
+      hasSvgLink = true;
+    }
   }
-  link.type = 'image/svg+xml';
-  link.href = svgUrl;
+
+  if (!hasSvgLink) {
+    const svgLink = document.createElement('link');
+    svgLink.rel = 'icon';
+    svgLink.type = 'image/svg+xml';
+    svgLink.href = svgUrl;
+    document.head.appendChild(svgLink);
+  }
+
+  if (pngUrl && !hasPngLink) {
+    const pngLink = document.createElement('link');
+    pngLink.rel = 'icon';
+    pngLink.type = 'image/png';
+    pngLink.setAttribute('sizes', '64x64');
+    pngLink.href = pngUrl;
+    document.head.appendChild(pngLink);
+  }
 }
 
 export function getStoredTheme(): ThemeId {

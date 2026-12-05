@@ -83,10 +83,8 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      {
-        url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FAF6EE'/%3E%3Cpath d='M16 18 L24 46 L32 26 L40 46 L48 18' stroke='%239C5B2B' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
-        type: 'image/svg+xml',
-      },
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/icon.svg', type: 'image/svg+xml' },
     ],
     apple: '/apple-touch-icon.png',
   },
@@ -141,11 +139,59 @@ export default function RootLayout({
                     oled: { bg: '#000000', fg: '#FFFFFF' }
                   };
                   var colors = palette[savedTheme] || palette.paper;
-                  var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='" + colors.bg + "'/><path d='M16 18 L24 46 L32 26 L40 46 L48 18' stroke='" + colors.fg + "' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>";
-                  var link = document.querySelector("link[rel*='icon']");
-                  if (link) {
-                    link.type = 'image/svg+xml';
-                    link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+                  var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='1' y='1' width='62' height='62' rx='16' fill='" + colors.bg + "' stroke='" + colors.fg + "' stroke-opacity='0.18' stroke-width='2'/><path d='M16 18 L24 46 L32 26 L40 46 L48 18' stroke='" + colors.fg + "' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>";
+                  var svgUrl = 'data:image/svg+xml,' + encodeURIComponent(svg);
+                  var pngUrl = null;
+                  try {
+                    var c = document.createElement('canvas');
+                    c.width = 64;
+                    c.height = 64;
+                    var ctx = c.getContext('2d');
+                    if (ctx) {
+                      ctx.beginPath();
+                      ctx.moveTo(17, 1);
+                      ctx.arcTo(63, 1, 63, 63, 16);
+                      ctx.arcTo(63, 63, 1, 63, 16);
+                      ctx.arcTo(1, 63, 1, 1, 16);
+                      ctx.arcTo(1, 1, 63, 1, 16);
+                      ctx.closePath();
+                      ctx.fillStyle = colors.bg;
+                      ctx.fill();
+                      ctx.save();
+                      ctx.globalAlpha = 0.18;
+                      ctx.strokeStyle = colors.fg;
+                      ctx.lineWidth = 2;
+                      ctx.stroke();
+                      ctx.restore();
+                      ctx.beginPath();
+                      ctx.moveTo(16, 18);
+                      ctx.lineTo(24, 46);
+                      ctx.lineTo(32, 26);
+                      ctx.lineTo(40, 46);
+                      ctx.lineTo(48, 18);
+                      ctx.strokeStyle = colors.fg;
+                      ctx.lineWidth = 6.5;
+                      ctx.lineCap = 'round';
+                      ctx.lineJoin = 'round';
+                      ctx.stroke();
+                      pngUrl = c.toDataURL('image/png');
+                    }
+                  } catch(err) {}
+                  var links = document.querySelectorAll("link[rel='icon'], link[rel='shortcut icon']");
+                  for (var i = 0; i < links.length; i++) {
+                    var l = links[i];
+                    if (l.type === 'image/svg+xml' || l.href.indexOf('.svg') !== -1) {
+                      l.type = 'image/svg+xml';
+                      l.href = svgUrl;
+                    } else if (pngUrl) {
+                      l.type = 'image/png';
+                      l.setAttribute('sizes', '64x64');
+                      l.href = pngUrl;
+                    } else {
+                      l.type = 'image/svg+xml';
+                      l.removeAttribute('sizes');
+                      l.href = svgUrl;
+                    }
                   }
                 } catch(e) {}
               })();

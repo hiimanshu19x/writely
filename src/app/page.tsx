@@ -15,6 +15,7 @@ import {
   getStoredLastNoteId,
   setStoredLastNoteId,
   enablePersistentStorage,
+  updateThemeFavicon,
 } from '@/lib/storage';
 import Sidebar from '@/components/sidebar/Sidebar';
 import MobileHomeScreen from '@/components/mobile/MobileHomeScreen';
@@ -102,6 +103,7 @@ export default function WritelyApp() {
       const lastNoteId = getStoredLastNoteId();
 
       setTheme(savedTheme);
+      updateThemeFavicon(savedTheme);
       setFont(savedFont);
       setFontSize(savedFontSize);
       setStoredFontSize(savedFontSize);
@@ -394,6 +396,13 @@ export default function WritelyApp() {
     setTheme(newTheme);
     setStoredTheme(newTheme);
   }, []);
+
+  // Keep dynamic browser favicon synced with active theme after hydration
+  useEffect(() => {
+    if (isLoaded) {
+      updateThemeFavicon(theme);
+    }
+  }, [theme, isLoaded]);
 
   // Change font
   const handleChangeFont = useCallback((newFont: FontFamilyId) => {

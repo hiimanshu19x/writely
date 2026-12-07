@@ -14,10 +14,16 @@ import TextAlign from '@tiptap/extension-text-align';
 import { Note } from '@/types/note';
 import { extractPlainText } from '@/lib/db';
 import { saveMediaAttachment } from '@/lib/media-utils';
+import {
+  detectSlashQuery,
+  filterSlashCommands,
+  SlashCommandItem,
+} from '@/lib/slash-commands';
 import { MediaExtension, insertMediaAttachmentNode } from './MediaExtension';
 import FormattingSidebar from './FormattingSidebar';
 import MobileToolbar from './MobileToolbar';
 import LinkBubbleCard from './LinkBubbleCard';
+import SlashCommandMenu from './SlashCommandMenu';
 
 interface EditorProps {
   note: Note;
@@ -25,6 +31,7 @@ interface EditorProps {
   setAutosaveStatus: (status: 'saving' | 'saved' | 'idle') => void;
   isFormattingOpen: boolean;
   onCloseFormatting: () => void;
+  onOpenFormatting?: () => void;
 }
 
 export default function Editor({
@@ -33,28 +40,63 @@ export default function Editor({
   setAutosaveStatus,
   isFormattingOpen,
   onCloseFormatting,
+  onOpenFormatting,
 }: EditorProps) {
   // Local state for title to ensure instant, zero-latency typing
   const [localTitle, setLocalTitle] = useState(note.title || '');
   const [activeLink, setActiveLink] = useState<{ href: string; rect: DOMRect } | null>(null);
   const [isDraggingMedia, setIsDraggingMedia] = useState(false);
-  const titleInputRef = useRef<HTMLInputElement>(null);
+  const [mobileMediaSignal, setMobileMediaSignal] = useState(0);
+
+  // Slash command (`/`) menu state
+  const [slashState, setSlashState] = useState<{
+    query: string;
+    range: { from: number; to: number };
+    coords: { left: number; top: number; bottom: number };
+  } | null>(null);
+  const [slashIndex, setSlashIndex] = useState(0);
+
+  const titleInputRef = useRef<HTMLTextAreaElement>(null);
   const titleDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const contentDebounceRef = useRef<NodeJS.Timeout | null>(null);
   const isInternalChangeRef = useRef(false);
   const noteIdRef = useRef(note.id);
   noteIdRef.current = note.id;
   const editorInstanceRef = useRef<ReturnType<typeof useEditor>>(null);
+  const dismissSlashForPosRef = useRef<number | null>(null);
+
+  const slashImageInputRef = useRef<HTMLInputElement>(null);
+  const slashVideoInputRef = useRef<HTMLInputElement>(null);
+  const slashFileInputRef = useRef<HTMLInputElement>(null);
+
+  const slashItems = slashState ? filterSlashCommands(slashState.query) : [];
+  const slashStateRef = useRef(slashState);
+  slashStateRef.current = slashState;
+  const slashItemsRef = useRef(slashItems);
+  slashItemsRef.current = slashItems;
+  const slashIndexRef = useRef(slashIndex);
+  slashIndexRef.current = slashIndex;
+  const executeSlashCommandRef = useRef<(item: SlashCommandItem) => void>(() => {});
 
   // Sync local title when switching notes
   useEffect(() => {
     setLocalTitle(note.title || '');
     setActiveLink(null);
+    setSlashState(null);
+    dismissSlashForPosRef.current = null;
     if (titleDebounceRef.current) {
       clearTimeout(titleDebounceRef.current);
       titleDebounceRef.current = null;
     }
   }, [note.id]);
+
+  // Auto-resize title textarea cleanly so long titles wrap on mobile & desktop
+  useEffect(() => {
+    const el = titleInputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [localTitle, note.id]);
 
   // Debounced auto-save function for editor content
   const triggerDebouncedContentSave = useCallback(
@@ -125,6 +167,37 @@ export default function Editor({
         class:
           'prose dark:prose-invert max-w-none focus:outline-none min-h-[500px]',
       },
+      handleKeyDown: (_view, event) => {
+        const activeSlash = slashStateRef.current;
+        const currentItems = slashItemsRef.current;
+        if (activeSlash && currentItems.length > 0) {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setSlashIndex((prev) => (prev + 1) % currentItems.length);
+            return true;
+          }
+          if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setSlashIndex((prev) => (prev - 1 + currentItems.length) % currentItems.length);
+            return true;
+          }
+          if (event.key === 'Enter' || event.key === 'Tab') {
+            event.preventDefault();
+            const chosen = currentItems[slashIndexRef.current] || currentItems[0];
+            if (chosen) {
+              executeSlashCommandRef.current(chosen);
+            }
+            return true;
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            dismissSlashForPosRef.current = activeSlash.range.from;
+            setSlashState(null);
+            return true;
+          }
+        }
+        return false;
+      },
       handleClick: (view, pos, event) => {
         if (event.button !== 0) return false;
         const target = event.target as HTMLElement;
@@ -182,6 +255,124 @@ export default function Editor({
 
   editorInstanceRef.current = editor;
 
+  const updateSlashDetection = useCallback((ed: NonNullable<typeof editor>) => {
+    const { selection } = ed.state;
+    if (!selection.empty || ed.isActive('codeBlock')) {
+      setSlashState(null);
+      return;
+    }
+    const { $from } = selection;
+    if (!$from.parent.isTextblock) {
+      setSlashState(null);
+      return;
+    }
+    const textBefore = $from.parent.textBetween(0, $from.parentOffset, '\ufffc', '\ufffc');
+    const detected = detectSlashQuery(textBefore);
+    if (!detected) {
+      dismissSlashForPosRef.current = null;
+      setSlashState(null);
+      return;
+    }
+    const from = $from.pos - detected.tokenLength;
+    const to = $from.pos;
+    if (dismissSlashForPosRef.current === from) {
+      return;
+    }
+    try {
+      const coords = ed.view.coordsAtPos(from);
+      setSlashState((prev) => {
+        if (!prev || prev.query !== detected.query) {
+          setSlashIndex(0);
+        }
+        return {
+          query: detected.query,
+          range: { from, to },
+          coords: { left: coords.left, top: coords.top, bottom: coords.bottom },
+        };
+      });
+    } catch {
+      setSlashState(null);
+    }
+  }, []);
+
+  const executeSlashCommand = useCallback(
+    (item: SlashCommandItem) => {
+      if (!editor || !slashStateRef.current) return;
+      const { range } = slashStateRef.current;
+      setSlashState(null);
+      dismissSlashForPosRef.current = null;
+
+      // Remove `/query` token cleanly before executing the block or insert action
+      editor.chain().focus().deleteRange(range).run();
+
+      switch (item.id) {
+        case 'heading1':
+          editor.chain().focus().toggleHeading({ level: 1 }).run();
+          break;
+        case 'heading2':
+          editor.chain().focus().toggleHeading({ level: 2 }).run();
+          break;
+        case 'heading3':
+          editor.chain().focus().toggleHeading({ level: 3 }).run();
+          break;
+        case 'taskList':
+          editor.chain().focus().toggleTaskList().run();
+          break;
+        case 'bulletList':
+          editor.chain().focus().toggleBulletList().run();
+          break;
+        case 'orderedList':
+          editor.chain().focus().toggleOrderedList().run();
+          break;
+        case 'blockquote':
+          editor.chain().focus().toggleBlockquote().run();
+          break;
+        case 'codeBlock':
+          editor.chain().focus().toggleCodeBlock().run();
+          break;
+        case 'divider':
+          editor.chain().focus().setHorizontalRule().run();
+          break;
+        case 'date': {
+          const dateStr = new Date().toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          });
+          editor.chain().focus().insertContent(`${dateStr} `).run();
+          break;
+        }
+        case 'time': {
+          const timeStr = new Date().toLocaleTimeString([], {
+            hour: 'numeric',
+            minute: '2-digit',
+          });
+          editor.chain().focus().insertContent(`${timeStr} `).run();
+          break;
+        }
+        case 'image':
+          slashImageInputRef.current?.click();
+          break;
+        case 'video':
+          slashVideoInputRef.current?.click();
+          break;
+        case 'file':
+          slashFileInputRef.current?.click();
+          break;
+        case 'voice':
+          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+            setMobileMediaSignal((s) => s + 1);
+          } else {
+            onOpenFormatting?.();
+          }
+          break;
+      }
+    },
+    [editor, onOpenFormatting]
+  );
+
+  executeSlashCommandRef.current = executeSlashCommand;
+
   // Keep editor content in sync when a different note is selected
   useEffect(() => {
     if (!editor) return;
@@ -194,11 +385,13 @@ export default function Editor({
     isInternalChangeRef.current = false;
   }, [note.id, editor]);
 
-  // Sync activeLink with selection in editor
+  // Sync activeLink and slash menu with editor updates & selection changes
   useEffect(() => {
     if (!editor) return;
 
-    const handleSelectionUpdate = () => {
+    const handleSelectionOrUpdate = () => {
+      updateSlashDetection(editor);
+
       if (editor.isActive('link')) {
         const href = editor.getAttributes('link').href || '';
         const domSelection = typeof window !== 'undefined' ? window.getSelection() : null;
@@ -213,15 +406,17 @@ export default function Editor({
       }
     };
 
-    editor.on('selectionUpdate', handleSelectionUpdate);
+    editor.on('selectionUpdate', handleSelectionOrUpdate);
+    editor.on('update', handleSelectionOrUpdate);
     return () => {
-      editor.off('selectionUpdate', handleSelectionUpdate);
+      editor.off('selectionUpdate', handleSelectionOrUpdate);
+      editor.off('update', handleSelectionOrUpdate);
     };
-  }, [editor]);
+  }, [editor, updateSlashDetection]);
 
   // Handle title edit with instant local update and debounced save
-  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newTitle = e.target.value;
+  const handleTitleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newTitle = e.target.value.replace(/\r?\n/g, ' ');
     setLocalTitle(newTitle);
     setAutosaveStatus('saving');
 
@@ -253,7 +448,7 @@ export default function Editor({
   };
 
   // Keyboard shortcut: pressing Enter in title jumps to editor
-  const handleTitleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleTitleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       editor?.chain().focus('start').run();
@@ -302,24 +497,84 @@ export default function Editor({
           </span>
         </div>
       )}
+      {/* Hidden direct inputs for Slash Command quick media insertion */}
+      <input
+        ref={slashImageInputRef}
+        type="file"
+        accept="image/*,.heic,.heif,.avif,.webp,.svg,.tiff,.tif,.raw,.bmp"
+        multiple
+        onChange={async (e) => {
+          const files = e.target.files;
+          if (files && files.length > 0 && editor) {
+            for (const file of Array.from(files)) {
+              const att = await saveMediaAttachment(note.id, file, { category: 'image' });
+              insertMediaAttachmentNode(editor, att);
+            }
+          }
+          e.target.value = '';
+        }}
+        className="hidden"
+      />
+      <input
+        ref={slashVideoInputRef}
+        type="file"
+        accept="video/*,.mkv,.avi,.mov,.wmv,.flv,.webm,.mp4,.m4v,.3gp"
+        multiple
+        onChange={async (e) => {
+          const files = e.target.files;
+          if (files && files.length > 0 && editor) {
+            for (const file of Array.from(files)) {
+              const att = await saveMediaAttachment(note.id, file, { category: 'video' });
+              insertMediaAttachmentNode(editor, att);
+            }
+          }
+          e.target.value = '';
+        }}
+        className="hidden"
+      />
+      <input
+        ref={slashFileInputRef}
+        type="file"
+        accept="*/*"
+        multiple
+        onChange={async (e) => {
+          const files = e.target.files;
+          if (files && files.length > 0 && editor) {
+            for (const file of Array.from(files)) {
+              const att = await saveMediaAttachment(note.id, file);
+              insertMediaAttachmentNode(editor, att);
+            }
+          }
+          e.target.value = '';
+        }}
+        className="hidden"
+      />
+
       {/* Editor Content Canvas (Scrollable) */}
       <div
         className="flex-1 flex flex-col h-full overflow-y-auto"
         onScroll={() => {
           if (activeLink) setActiveLink(null);
+          if (slashState) setSlashState(null);
+        }}
+        onClick={(e) => {
+          // Clicking blank space below content focuses the end of the note like native Apple Notes
+          if (e.target === e.currentTarget && editor && !editor.isFocused) {
+            editor.chain().focus('end').run();
+          }
         }}
       >
-        <div className="flex-1 flex flex-col px-6 md:px-12 pt-8 pb-32 max-w-[760px] w-full mx-auto">
-          {/* Note Title Input */}
-          <input
+        <div className="flex-1 flex flex-col px-5 md:px-12 pt-6 md:pt-8 pb-44 md:pb-32 max-w-[760px] w-full mx-auto">
+          {/* Auto-growing Note Title */}
+          <textarea
             ref={titleInputRef}
-            type="text"
+            rows={1}
             value={localTitle}
             onChange={handleTitleChange}
             onBlur={handleTitleBlur}
             onKeyDown={handleTitleKeyDown}
             placeholder="Untitled"
-            className="w-full font-bold tracking-tight bg-transparent border-none outline-none text-[var(--text-main)] placeholder:text-[var(--text-faint)] mb-6 transition-all"
+            className="editor-title w-full font-bold tracking-tight bg-transparent border-none outline-none resize-none overflow-hidden text-[var(--text-main)] placeholder:text-[var(--text-faint)] mb-4 md:mb-6 transition-colors leading-tight"
             style={{ fontFamily: 'inherit', fontSize: 'var(--reading-title-size)' }}
           />
 
@@ -335,6 +590,9 @@ export default function Editor({
                 setActiveLink({ href, rect: a.getBoundingClientRect() });
               } else {
                 setActiveLink(null);
+                if (e.target === e.currentTarget && editor && !editor.isFocused) {
+                  editor.chain().focus('end').run();
+                }
               }
             }}
             onTouchEnd={(e) => {
@@ -351,6 +609,21 @@ export default function Editor({
           </div>
         </div>
       </div>
+
+      {/* Slash Command (`/`) Quick Insert Menu */}
+      <SlashCommandMenu
+        items={slashItems}
+        selectedIndex={slashIndex}
+        coords={slashState?.coords || null}
+        onSelect={executeSlashCommand}
+        onHoverIndex={setSlashIndex}
+        onClose={() => {
+          if (slashState) {
+            dismissSlashForPosRef.current = slashState.range.from;
+          }
+          setSlashState(null);
+        }}
+      />
 
       {/* Floating Link Bubble Card for visiting, editing, and copying hyperlinks */}
       <LinkBubbleCard
@@ -369,7 +642,11 @@ export default function Editor({
 
       {/* Mobile Sticky Toolbar */}
       <div className="md:hidden">
-        <MobileToolbar editor={editor} noteId={note.id} />
+        <MobileToolbar
+          editor={editor}
+          noteId={note.id}
+          openMediaSignal={mobileMediaSignal}
+        />
       </div>
     </div>
   );

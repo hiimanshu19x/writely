@@ -8,7 +8,12 @@ import {
 } from '../src/lib/markdown.js';
 import { calculateNoteStats } from '../src/lib/stats.js';
 import { validateBackupData } from '../src/lib/backup.js';
-import { generateHtmlExport } from '../src/lib/html-export.js';
+import { generateHtmlExport, tiptapJsonToHtml } from '../src/lib/html-export.js';
+import {
+  SLASH_COMMANDS,
+  detectSlashQuery,
+  filterSlashCommands,
+} from '../src/lib/slash-commands.js';
 import { extractPlainText, INITIAL_SEED_NOTE } from '../src/lib/db.js';
 
 console.log('--- RUNNING WRITELY VERIFICATION SUITE ---');
@@ -529,5 +534,122 @@ assert.ok(!layoutSource.includes("link[rel*='icon']"), 'layout.tsx inline script
 assert.ok(pageSource.includes('updateThemeFavicon(theme)'), 'page.tsx syncs dynamic favicon after hydration');
 
 console.log('✓ Test 19 Passed: Writely favicon.ico, dynamic SVG/PNG favicon generation, and hydration sync verified.');
+
+// 20. Test PDF Export, HTML Export Rich Renderer, Slash Commands (/), and Mobile Native Smoothness
+console.log('Test 20: PDF Export, Slash Commands (/), and Mobile Native Experience');
+
+// 20a. Slash query detection & filtering
+assert.deepStrictEqual(
+  detectSlashQuery('/'),
+  { query: '', tokenLength: 1 },
+  'Empty line slash should trigger Quick Insert'
+);
+assert.deepStrictEqual(
+  detectSlashQuery('hello /vo'),
+  { query: 'vo', tokenLength: 3 },
+  'Inline slash after space should capture query and tokenLength'
+);
+assert.strictEqual(
+  detectSlashQuery('https://example.com/path'),
+  null,
+  'URL slashes without leading whitespace must NOT trigger Quick Insert'
+);
+assert.strictEqual(
+  filterSlashCommands('').length,
+  SLASH_COMMANDS.length,
+  'Empty slash filter should return full command list'
+);
+assert.ok(
+  filterSlashCommands('todo').some((cmd) => cmd.id === 'taskList'),
+  'Filtering by "todo" should match Checklist'
+);
+assert.ok(
+  filterSlashCommands('voice').some((cmd) => cmd.id === 'voice'),
+  'Filtering by "voice" should match Voice Note'
+);
+assert.ok(
+  filterSlashCommands('pdf').some((cmd) => cmd.id === 'file'),
+  'Filtering by "pdf" should match Attach Any File'
+);
+
+// 20b. Rich Tiptap JSON -> HTML export rendering (used by HTML & PDF export)
+const richExportDoc = {
+  type: 'doc',
+  content: [
+    {
+      type: 'heading',
+      attrs: { level: 2 },
+      content: [{ type: 'text', text: 'Sprint Plan' }],
+    },
+    {
+      type: 'taskList',
+      content: [
+        {
+          type: 'taskItem',
+          attrs: { checked: true },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Ship PDF' }] }],
+        },
+        {
+          type: 'taskItem',
+          attrs: { checked: false },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Test mobile' }] }],
+        },
+      ],
+    },
+    {
+      type: 'blockquote',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Keep it simple' }] }],
+    },
+    {
+      type: 'codeBlock',
+      content: [{ type: 'text', text: 'const ready = true;' }],
+    },
+    {
+      type: 'mediaAttachment',
+      attrs: {
+        mediaId: 'med_test_1',
+        category: 'audio',
+        name: 'memo.webm',
+        mimeType: 'audio/webm',
+        size: 12000,
+      },
+    },
+  ],
+};
+const renderedHtmlBody = tiptapJsonToHtml(richExportDoc);
+assert.ok(renderedHtmlBody.includes('<h2>Sprint Plan</h2>'), 'tiptapJsonToHtml renders headings');
+assert.ok(renderedHtmlBody.includes('task-box') && renderedHtmlBody.includes('☑') && renderedHtmlBody.includes('☐'), 'tiptapJsonToHtml renders checked & unchecked task items');
+assert.ok(renderedHtmlBody.includes('<blockquote>'), 'tiptapJsonToHtml renders blockquotes');
+assert.ok(renderedHtmlBody.includes('<pre><code>const ready = true;</code></pre>'), 'tiptapJsonToHtml renders code blocks');
+assert.ok(renderedHtmlBody.includes('media-attachment-badge') && renderedHtmlBody.includes('memo.webm'), 'tiptapJsonToHtml renders media attachment fallback badge cleanly');
+
+// 20c. PDF Export, Print CSS, Mobile Native Viewport & Simplified Floating Bar, and Slash Menu wiring
+const pdfExportSource = fs.readFileSync(path.resolve('./src/lib/pdf-export.ts'), 'utf8');
+assert.ok(pdfExportSource.includes('exportNoteAsPdf'), 'pdf-export.ts exports exportNoteAsPdf');
+assert.ok(pdfExportSource.includes('writely-print-root') && pdfExportSource.includes('print-only-sheet'), 'pdf-export.ts mounts isolated print sheet for reliable PDF export');
+assert.ok(pdfExportSource.includes('window.print()'), 'pdf-export.ts triggers native print-to-PDF dialog');
+
+const exportModalV20Source = fs.readFileSync(path.resolve('./src/components/modals/ExportModal.tsx'), 'utf8');
+assert.ok(exportModalV20Source.includes('PDF Document') && exportModalV20Source.includes('handleExportPdf'), 'ExportModal includes PDF Document export action');
+assert.ok(exportModalV20Source.includes('tiptapJsonToHtml'), 'ExportModal uses tiptapJsonToHtml for rich HTML export');
+assert.ok(exportModalV20Source.includes('no-print'), 'ExportModal carries no-print class');
+
+const globalsCssV20Source = fs.readFileSync(path.resolve('./src/app/globals.css'), 'utf8');
+assert.ok(globalsCssV20Source.includes('@media print') && globalsCssV20Source.includes('.print-only-sheet'), 'globals.css configures @media print and .print-only-sheet');
+assert.ok(!globalsCssV20Source.includes('scroll-behavior: smooth'), 'globals.css avoids laggy global smooth-scroll interference on touch/typing');
+
+const editorSlashSource = fs.readFileSync(path.resolve('./src/components/editor/Editor.tsx'), 'utf8');
+assert.ok(editorSlashSource.includes('SlashCommandMenu'), 'Editor.tsx renders SlashCommandMenu for / Quick Insert');
+assert.ok(editorSlashSource.includes('detectSlashQuery'), 'Editor.tsx detects / queries at cursor');
+
+const mobileToolbarVerifySource = fs.readFileSync(path.resolve('./src/components/editor/MobileToolbar.tsx'), 'utf8');
+assert.ok(mobileToolbarVerifySource.includes('visualViewport'), 'MobileToolbar tracks visualViewport to stay anchored smoothly above keyboard');
+assert.ok(mobileToolbarVerifySource.includes('Aa') && mobileToolbarVerifySource.includes('Format'), 'MobileToolbar exposes simple Apple-Notes-style Format sheet');
+assert.ok(mobileToolbarVerifySource.includes('triggerQuickSlash') && mobileToolbarVerifySource.includes('<span>Insert</span>'), 'MobileToolbar exposes quick Insert (/) action');
+
+const pageLayoutVerifySource = fs.readFileSync(path.resolve('./src/app/page.tsx'), 'utf8');
+assert.ok(pageLayoutVerifySource.includes('100dvh') && pageLayoutVerifySource.includes('no-print'), 'page.tsx uses 100dvh native viewport height and no-print shell');
+
+console.log('✓ Test 20 Passed: PDF export, Slash Commands (/), and mobile native smoothness verified.');
 
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

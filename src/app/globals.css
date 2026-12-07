@@ -435,14 +435,7 @@ aside, header, nav, button, input, select, textarea, kbd {
 }
 
 html {
-  scroll-behavior: smooth;
-}
-
-.overflow-y-auto,
-.overflow-x-auto,
-.overflow-auto {
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
+  scroll-behavior: auto;
 }
 
 /* Tiptap rich-text editor styling */
@@ -674,5 +667,223 @@ html {
   transform-origin: top right;
   animation: iosPinchPop 185ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
+}
+
+/* Native touch scrolling without sluggish smooth-scroll interference */
+.overflow-y-auto,
+.overflow-x-auto,
+.overflow-auto {
+  scroll-behavior: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Isolated PDF / Print Export Stylesheet */
+.print-only-sheet {
+  display: none;
+}
+
+@page {
+  size: auto;
+  margin: 18mm 16mm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #1f1c19 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #1f1c19 !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Source Serif 4", Georgia, serif !important;
+    font-size: 12pt !important;
+    line-height: 1.7 !important;
+  }
+
+  .print-only-sheet .pdf-article {
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
+  .print-only-sheet .pdf-header {
+    border-bottom: 1px solid #e5ddd0;
+    padding-bottom: 14pt;
+    margin-bottom: 18pt;
+  }
+
+  .print-only-sheet .pdf-title {
+    font-size: 24pt;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: #1a1816;
+    margin-bottom: 6pt;
+  }
+
+  .print-only-sheet .pdf-meta {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    font-size: 9.5pt;
+    color: #6e675e;
+  }
+
+  .print-only-sheet .pdf-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6pt;
+    margin-top: 8pt;
+  }
+
+  .print-only-sheet .pdf-tags span {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    font-size: 8.5pt;
+    padding: 2pt 7pt;
+    border-radius: 9999px;
+    background: #f5efe6;
+    color: #7c4720;
+    border: 1px solid #e6d8c5;
+  }
+
+  .print-only-sheet .pdf-content h1,
+  .print-only-sheet .pdf-content h2,
+  .print-only-sheet .pdf-content h3 {
+    font-weight: 700;
+    color: #1a1816;
+    margin-top: 16pt;
+    margin-bottom: 6pt;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .print-only-sheet .pdf-content h1 { font-size: 18pt; }
+  .print-only-sheet .pdf-content h2 { font-size: 14.5pt; }
+  .print-only-sheet .pdf-content h3 { font-size: 12.5pt; }
+
+  .print-only-sheet .pdf-content p {
+    margin-bottom: 10pt;
+  }
+
+  .print-only-sheet .pdf-content blockquote {
+    border-left: 3pt solid #9c5b2b;
+    padding-left: 12pt;
+    color: #5c554d;
+    font-style: italic;
+    margin: 12pt 0;
+    break-inside: avoid;
+  }
+
+  .print-only-sheet .pdf-content ul,
+  .print-only-sheet .pdf-content ol {
+    margin: 8pt 0 10pt 18pt;
+  }
+
+  .print-only-sheet .pdf-content ul { list-style-type: disc; }
+  .print-only-sheet .pdf-content ol { list-style-type: decimal; }
+
+  .print-only-sheet .pdf-content ul[data-type="taskList"] {
+    list-style: none;
+    margin-left: 0;
+  }
+
+  .print-only-sheet .pdf-content ul[data-type="taskList"] li {
+    display: flex;
+    align-items: baseline;
+    gap: 6pt;
+    margin-bottom: 4pt;
+  }
+
+  .print-only-sheet .pdf-content .task-box {
+    color: #9c5b2b;
+    font-size: 11pt;
+  }
+
+  .print-only-sheet .pdf-content .task-done {
+    text-decoration: line-through;
+    color: #7d756e;
+  }
+
+  .print-only-sheet .pdf-content code {
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 10pt;
+    background: #f3efe6;
+    padding: 1.5pt 4pt;
+    border-radius: 3pt;
+  }
+
+  .print-only-sheet .pdf-content pre {
+    background: #f3efe6;
+    border: 1px solid #e6decb;
+    border-radius: 6pt;
+    padding: 10pt;
+    margin: 12pt 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    break-inside: avoid;
+  }
+
+  .print-only-sheet .pdf-content pre code {
+    background: transparent;
+    padding: 0;
+  }
+
+  .print-only-sheet .pdf-content hr {
+    border: none;
+    border-top: 1px solid #e6decb;
+    margin: 16pt 0;
+  }
+
+  .print-only-sheet .pdf-content mark {
+    background: #fde68a;
+    color: #1f1c19;
+    padding: 0 2pt;
+    border-radius: 2pt;
+  }
+
+  .print-only-sheet .pdf-content a {
+    color: #9c5b2b;
+    text-decoration: underline;
+  }
+
+  .print-only-sheet .pdf-content .media-figure {
+    margin: 14pt 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .print-only-sheet .pdf-content .media-figure img {
+    max-width: 100%;
+    max-height: 420pt;
+    border-radius: 8pt;
+    border: 1px solid #e6decb;
+  }
+
+  .print-only-sheet .pdf-content .media-figure figcaption {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    font-size: 9pt;
+    color: #6e675e;
+    margin-top: 4pt;
+  }
+
+  .print-only-sheet .pdf-content .media-attachment-badge {
+    padding: 8pt 10pt;
+    border: 1px solid #e6decb;
+    border-radius: 6pt;
+    background: #faf6ee;
+    margin: 8pt 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    font-size: 10pt;
+    break-inside: avoid;
+  }
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Star,
   Pin,
@@ -8,11 +8,11 @@ import {
   Trash2,
   Archive,
   Info,
-  PanelLeftClose,
   PanelLeft,
   Check,
   RotateCw,
   SlidersHorizontal,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Note } from '@/types/note';
 
@@ -49,17 +49,19 @@ export default function EditorHeader({
   isFormattingOpen,
   onToggleFormatting,
 }: EditorHeaderProps) {
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+
   return (
-    <header className="flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/80 backdrop-blur-sm sticky top-0 z-20">
+    <header className="flex items-center justify-between px-4 py-2.5 md:py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/85 backdrop-blur-md sticky top-0 z-20 pt-[max(env(safe-area-inset-top),0.625rem)]">
       {/* Left controls */}
       <div className="flex items-center gap-2">
         {isMobile ? (
           <button
             onClick={onBackToMobileList}
-            className="flex items-center gap-1 text-sm font-medium text-[var(--accent-main)] hover:opacity-80 transition-opacity px-2 py-1 -ml-2 rounded-md"
+            className="flex items-center gap-1 text-[15px] font-semibold text-[var(--accent-main)] hover:opacity-80 active:scale-95 transition-all px-2 py-1 -ml-2 rounded-lg"
             aria-label="Back to notes list"
           >
-            <span className="text-lg leading-none">‹</span>
+            <span className="text-xl leading-none -mt-0.5">‹</span>
             <span>Notes</span>
           </button>
         ) : !sidebarOpen ? (
@@ -84,7 +86,7 @@ export default function EditorHeader({
             <>
               <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[2.5] animate-check-pop" />
               <span className="opacity-90 font-medium">
-                Saved<span className="hidden min-[400px]:inline"> locally</span>
+                Saved<span className="hidden sm:inline"> locally</span>
               </span>
             </>
           )}
@@ -92,8 +94,8 @@ export default function EditorHeader({
       </div>
 
       {/* Right controls */}
-      <div className="flex items-center gap-1.5">
-        {/* Toggle Formatting Sidebar (Web only) */}
+      <div className="flex items-center gap-1 md:gap-1.5">
+        {/* Toggle Formatting Sidebar (Desktop only) */}
         {!isMobile && onToggleFormatting && (
           <button
             onClick={onToggleFormatting}
@@ -124,7 +126,7 @@ export default function EditorHeader({
           <button
             onClick={onTogglePin}
             title={note.pinned ? 'Unpin note' : 'Pin note to top'}
-            className={`p-1.5 rounded-lg transition-all active:scale-90 ${
+            className={`p-2 md:p-1.5 rounded-xl md:rounded-lg transition-all active:scale-90 ${
               note.pinned
                 ? 'text-[var(--accent-main)] bg-[var(--accent-subtle)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
@@ -143,7 +145,7 @@ export default function EditorHeader({
         <button
           onClick={onToggleFavorite}
           title={note.favorite ? 'Unmark favorite' : 'Mark as favorite'}
-          className={`p-1.5 rounded-lg transition-all active:scale-90 ${
+          className={`p-2 md:p-1.5 rounded-xl md:rounded-lg transition-all active:scale-90 ${
             note.favorite
               ? 'text-amber-500 hover:text-amber-600 bg-amber-500/10'
               : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
@@ -157,51 +159,121 @@ export default function EditorHeader({
           />
         </button>
 
-        {/* Note info / word count */}
-        <button
-          onClick={onOpenInfo}
-          title="Note statistics & info"
-          className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] transition-colors"
-          aria-label="Note info"
-        >
-          <Info className="w-4 h-4" />
-        </button>
-
-        {/* Export button */}
+        {/* Export button (visible on both mobile & desktop for 1-tap PDF/Markdown/HTML export) */}
         <button
           onClick={onOpenExport}
-          title="Export note"
-          className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] transition-colors"
+          title="Export note (PDF, Markdown, HTML...)"
+          className="p-2 md:p-1.5 rounded-xl md:rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] transition-colors active:scale-90"
           aria-label="Export note"
         >
           <Download className="w-4 h-4" />
         </button>
 
-        {/* Archive toggle */}
-        {onToggleArchive && (
-          <button
-            onClick={onToggleArchive}
-            title={note.isArchived ? 'Unarchive note' : 'Archive note'}
-            className={`p-1.5 rounded-md transition-all active:scale-90 ${
-              note.isArchived
-                ? 'text-[var(--accent-main)] hover:opacity-80 bg-[var(--accent-subtle)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
-            }`}
-            aria-label={note.isArchived ? 'Unarchive note' : 'Archive note'}
-          >
-            <Archive className="w-4 h-4" />
-          </button>
+        {/* Desktop-only secondary buttons (on mobile these live cleanly in the ••• menu) */}
+        {!isMobile && (
+          <>
+            <button
+              onClick={onOpenInfo}
+              title="Note statistics & info"
+              className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] transition-colors"
+              aria-label="Note info"
+            >
+              <Info className="w-4 h-4" />
+            </button>
+
+            {onToggleArchive && (
+              <button
+                onClick={onToggleArchive}
+                title={note.isArchived ? 'Unarchive note' : 'Archive note'}
+                className={`p-1.5 rounded-md transition-all active:scale-90 ${
+                  note.isArchived
+                    ? 'text-[var(--accent-main)] hover:opacity-80 bg-[var(--accent-subtle)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+                }`}
+                aria-label={note.isArchived ? 'Unarchive note' : 'Archive note'}
+              >
+                <Archive className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              onClick={onDeleteNote}
+              title={note.isDeleted ? 'Delete permanently' : 'Move to trash'}
+              className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--danger-main)] hover:bg-[var(--danger-subtle)] transition-colors"
+              aria-label="Delete note"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </>
         )}
 
-        {/* Delete note */}
-        <button
-          onClick={onDeleteNote}
-          title={note.isDeleted ? 'Delete permanently' : 'Move to trash'}
-          className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--danger-main)] hover:bg-[var(--danger-subtle)] transition-colors"
-          aria-label="Delete note"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        {/* Mobile ••• Overflow Menu (keeps top bar spacious and native) */}
+        {isMobile && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMobileMoreOpen((prev) => !prev)}
+              aria-label="More note actions"
+              className={`p-2 rounded-xl transition-all active:scale-90 ${
+                mobileMoreOpen
+                  ? 'bg-[var(--bg-card-hover)] text-[var(--text-main)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+
+            {mobileMoreOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMobileMoreOpen(false)}
+                />
+                <div className="absolute right-0 top-10 z-50 w-48 rounded-2xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-2xl py-1.5 text-xs text-[var(--text-main)] animate-ios-pinch-pop ring-1 ring-black/10 dark:ring-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMoreOpen(false);
+                      onOpenInfo();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-[var(--bg-card-hover)] flex items-center gap-2.5"
+                  >
+                    <Info className="w-4 h-4 text-[var(--text-muted)]" />
+                    <span>Note Info &amp; Tags</span>
+                  </button>
+
+                  {onToggleArchive && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMoreOpen(false);
+                        onToggleArchive();
+                      }}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-[var(--bg-card-hover)] flex items-center gap-2.5"
+                    >
+                      <Archive className="w-4 h-4 text-[var(--text-muted)]" />
+                      <span>{note.isArchived ? 'Unarchive Note' : 'Archive Note'}</span>
+                    </button>
+                  )}
+
+                  <div className="my-1 border-t border-[var(--border-subtle)]/70" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMoreOpen(false);
+                      onDeleteNote();
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 hover:bg-[var(--danger-subtle)] text-[var(--danger-main)] flex items-center gap-2.5 font-medium"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>{note.isDeleted ? 'Delete Forever' : 'Move to Trash'}</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </header>
   );

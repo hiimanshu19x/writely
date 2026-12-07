@@ -1,10 +1,21 @@
 'use client';
 
-import React from 'react';
-import { X, FileText, Code2, FileCode, Database, Download } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  X,
+  FileText,
+  Code2,
+  FileCode,
+  Database,
+  Download,
+  FileDown,
+  Loader2,
+  AlertCircle,
+} from 'lucide-react';
 import { Note } from '@/types/note';
 import { tiptapJsonToMarkdown } from '@/lib/markdown';
-import { generateHtmlExport } from '@/lib/html-export';
+import { generateHtmlExport, tiptapJsonToHtml } from '@/lib/html-export';
+import { exportNoteAsPdf } from '@/lib/pdf-export';
 import { downloadFile, exportFullBackup } from '@/lib/backup';
 
 interface ExportModalProps {
@@ -14,6 +25,9 @@ interface ExportModalProps {
 }
 
 export default function ExportModal({ note, isOpen, onClose }: ExportModalProps) {
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
   if (!isOpen || !note) return null;
 
   const sanitizeFilename = (name: string) => {
@@ -24,6 +38,20 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
   };
 
   const filenameBase = sanitizeFilename(note.title);
+
+  const handleExportPdf = async () => {
+    if (isExportingPdf) return;
+    setExportError(null);
+    setIsExportingPdf(true);
+    try {
+      await exportNoteAsPdf(note, filenameBase || 'untitled-note');
+      setIsExportingPdf(false);
+      onClose();
+    } catch (err: any) {
+      setIsExportingPdf(false);
+      setExportError(err?.message || 'Unable to prepare PDF on this browser.');
+    }
+  };
 
   const handleExportMarkdown = () => {
     const md = tiptapJsonToMarkdown(note.content);
@@ -39,10 +67,7 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
   };
 
   const handleExportHtml = () => {
-    // Generate simple HTML representation
-    const md = tiptapJsonToMarkdown(note.content);
-    // Simple html conversion or editor html
-    const htmlBody = `<p>${(note.plainText || '').replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br/>')}</p>`;
+    const htmlBody = tiptapJsonToHtml(note.content);
     const fullHtml = generateHtmlExport(note, htmlBody);
     downloadFile(fullHtml, `${filenameBase}.html`, 'text/html;charset=utf-8');
     onClose();
@@ -63,10 +88,12 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={onClose}
+      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-in fade-in duration-150"
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-2xl p-5 text-[var(--text-main)] transition-all"
+        className="w-full max-w-sm rounded-3xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-2xl p-5 text-[var(--text-main)] transition-all animate-ios-pinch-pop"
+        style={{ transformOrigin: 'center center' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -78,6 +105,7 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] transition-colors"
           >
@@ -85,12 +113,45 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
           </button>
         </div>
 
-        {/* Options matching the design mockup */}
+        {exportError && (
+          <div className="mb-3 p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{exportError}</span>
+          </div>
+        )}
+
+        {/* Export Format Options */}
         <div className="flex flex-col gap-2">
+          {/* PDF Document */}
+          <button
+            type="button"
+            disabled={isExportingPdf}
+            onClick={handleExportPdf}
+            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group active:scale-[0.99] disabled:opacity-60"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                {isExportingPdf ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <FileDown className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <div className="text-xs font-semibold">PDF Document</div>
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  {isExportingPdf ? 'Preparing PDF...' : '.pdf printable & formatted document'}
+                </div>
+              </div>
+            </div>
+            <Download className="w-4 h-4 text-[var(--text-faint)] group-hover:text-[var(--text-main)] transition-colors" />
+          </button>
+
           {/* Markdown */}
           <button
+            type="button"
             onClick={handleExportMarkdown}
-            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group"
+            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -106,8 +167,9 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
 
           {/* Plain Text */}
           <button
+            type="button"
             onClick={handleExportTxt}
-            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group"
+            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -123,8 +185,9 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
 
           {/* HTML */}
           <button
+            type="button"
             onClick={handleExportHtml}
-            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group"
+            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -140,8 +203,9 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
 
           {/* JSON */}
           <button
+            type="button"
             onClick={handleExportJson}
-            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group"
+            className="flex items-center justify-between p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] transition-all text-left group active:scale-[0.99]"
           >
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
@@ -160,6 +224,7 @@ export default function ExportModal({ note, isOpen, onClose }: ExportModalProps)
         <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
           <span className="text-[11px] text-[var(--text-muted)]">Looking for all notes?</span>
           <button
+            type="button"
             onClick={handleExportBackup}
             className="text-xs font-medium text-[var(--accent-main)] hover:underline flex items-center gap-1"
           >

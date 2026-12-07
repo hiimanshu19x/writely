@@ -460,7 +460,7 @@ export default function WritelyApp() {
   const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(theme);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[var(--bg-app)] text-[var(--text-main)]">
+    <div className="no-print flex h-[100dvh] w-screen overflow-hidden bg-[var(--bg-app)] text-[var(--text-main)]">
       {/* APP OPENING LAUNCH ANIMATION */}
       <AppSplashScreen currentTheme={theme} />
 
@@ -638,6 +638,7 @@ export default function WritelyApp() {
                 setAutosaveStatus={setAutosaveStatus}
                 isFormattingOpen={isFormattingOpen}
                 onCloseFormatting={() => setIsFormattingOpen(false)}
+                onOpenFormatting={() => setIsFormattingOpen(true)}
               />
             </>
           ) : (

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'writely-cache-v2';
+const CACHE_NAME = 'writely-cache-v3';
 
 const STATIC_ASSETS = [
   '/',
@@ -12,7 +12,7 @@ const STATIC_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
+      return cache.addAll(STATIC_ASSETS).catch(() => {});
     })
   );
   self.skipWaiting();
@@ -39,29 +39,40 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Do not intercept chrome extensions or external cross-origin trackers
+  // Do not intercept external cross-origin requests or chrome extensions
   if (url.origin !== self.location.origin) return;
 
-  // Stale-while-revalidate / Network-first strategy
+  // Network-first for HTML navigations so deploys never serve stale chunk HTML
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cached = (await caches.match(event.request)) || (await caches.match('/'));
+          return cached || Response.error();
+        })
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static assets
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       const fetchPromise = fetch(event.request)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           }
           return networkResponse;
         })
-        .catch(() => {
-          // If offline and request is for navigation (HTML page), return cached root
-          if (event.request.mode === 'navigate') {
-            return caches.match('/');
-          }
-          return cachedResponse;
-        });
+        .catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
     })

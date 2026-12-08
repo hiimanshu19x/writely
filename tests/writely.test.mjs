@@ -722,6 +722,13 @@ assert.ok(mobileHomeV21Source.includes('Empty Trash') && mobileHomeV21Source.inc
 const mobileDockV21Source = fs.readFileSync(path.resolve('./src/components/editor/MobileToolbar.tsx'), 'utf8');
 assert.ok(mobileDockV21Source.includes('rounded-[24px]') && mobileDockV21Source.includes('backdrop-blur-2xl'), 'MobileToolbar uses upgraded frosted capsule glass dock');
 
+// Regression guard: ensure no React hooks follow early loading return in page.tsx (prevents React error #310)
+const pageHookSource = fs.readFileSync(path.resolve('./src/app/page.tsx'), 'utf8');
+const earlyReturnIdx = pageHookSource.indexOf('if (!isLoaded)');
+assert.ok(earlyReturnIdx > 0, 'page.tsx has loading guard');
+const afterEarlyReturn = pageHookSource.slice(earlyReturnIdx);
+assert.ok(!/\buse(State|Effect|Memo|Callback|Ref)\s*\(/.test(afterEarlyReturn), 'No React hooks may run conditionally after if (!isLoaded)');
+
 console.log('✓ Test 21 Passed: Contextual tag colors, improved desktop/mobile tag UX, glass mobile dock, and Empty Trash verified.');
 
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

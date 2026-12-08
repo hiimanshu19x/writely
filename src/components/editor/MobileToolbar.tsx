@@ -24,7 +24,6 @@ import {
   Highlighter,
   Undo,
   Redo,
-  Type,
   Slash,
 } from 'lucide-react';
 
@@ -155,10 +154,13 @@ export default function MobileToolbar({
         style={{
           bottom: keyboardOffset > 0 ? `${keyboardOffset + 10}px` : undefined,
         }}
-        className="no-print md:hidden fixed bottom-[max(env(safe-area-inset-bottom),0.75rem)] left-3 right-3 z-40 rounded-[24px] bg-[var(--bg-toolbar)]/92 backdrop-blur-2xl border border-[var(--border-strong)]/55 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.22),0_2px_10px_-2px_rgba(0,0,0,0.08)] ring-1 ring-white/30 dark:ring-white/10 px-2 py-1.5 flex items-center justify-between gap-1 transition-[bottom] duration-150"
+        className="no-print md:hidden fixed bottom-[max(env(safe-area-inset-bottom),0.75rem)] left-2.5 right-2.5 z-40 rounded-[24px] bg-[var(--bg-toolbar)]/92 backdrop-blur-2xl border border-[var(--border-strong)]/55 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.22),0_2px_10px_-2px_rgba(0,0,0,0.08)] ring-1 ring-white/30 dark:ring-white/10 px-1.5 py-1.5 flex items-center justify-between gap-1 transition-[bottom] duration-150"
       >
         {/* Left: Primary Hero CTA + Unified Formatting Controls */}
-        <div className="flex items-center gap-0.5 min-w-0">
+        <div
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          className="flex items-center justify-between gap-0.5 flex-1 min-w-0 overflow-x-auto no-scrollbar"
+        >
           {/* Quick Insert (`/`) Hero Pill */}
           <button
             type="button"
@@ -166,7 +168,7 @@ export default function MobileToolbar({
             onClick={triggerQuickSlash}
             aria-label="Quick Insert"
             title="Quick insert (/)"
-            className="h-9 px-3 flex items-center gap-1.5 rounded-2xl bg-[var(--accent-main)] text-[var(--accent-contrast)] text-xs font-semibold shadow-sm shadow-[var(--accent-main)]/25 active:scale-95 transition-all shrink-0 mr-0.5"
+            className="h-9 px-2.5 flex items-center gap-1 rounded-2xl bg-[var(--accent-main)] text-[var(--accent-contrast)] text-[11.5px] font-semibold shadow-sm shadow-[var(--accent-main)]/25 active:scale-95 transition-all shrink-0"
           >
             <Slash className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Insert</span>
@@ -178,13 +180,12 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => setFormatSheetOpen((prev) => !prev)}
             aria-label="Formatting"
-            className={`h-9 px-2.5 flex items-center gap-1 rounded-2xl text-xs font-semibold transition-all active:scale-90 shrink-0 ${
+            className={`h-9 px-2 flex items-center justify-center rounded-2xl text-[13.5px] font-bold tracking-tight transition-all active:scale-90 shrink-0 ${
               formatSheetOpen
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
-            <Type className="w-3.5 h-3.5 stroke-[2]" />
             <span>Aa</span>
           </button>
 
@@ -194,7 +195,7 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => editor.chain().focus().toggleTaskList().run()}
             aria-label="Checklist"
-            className={`w-9 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
+            className={`w-8 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
               editor.isActive('taskList')
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
@@ -209,7 +210,7 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => setMediaModalOpen(true)}
             aria-label="Attach Media"
-            className={`h-9 px-2 flex items-center gap-1 rounded-2xl text-xs font-medium transition-all active:scale-90 shrink-0 ${
+            className={`h-9 px-2 flex items-center gap-1 rounded-2xl text-[11.5px] font-medium transition-all active:scale-90 shrink-0 ${
               mediaModalOpen
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
@@ -225,7 +226,7 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={openLinkModal}
             aria-label="Link"
-            className={`w-9 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
+            className={`w-8 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
               editor.isActive('link')
                 ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
@@ -246,7 +247,7 @@ export default function MobileToolbar({
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
             aria-label="Undo"
-            className="w-8 h-8 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-25 active:scale-90 transition-all"
+            className="w-7 h-8 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-25 active:scale-90 transition-all"
           >
             <Undo className="w-3.5 h-3.5 stroke-[2]" />
           </button>
@@ -257,7 +258,7 @@ export default function MobileToolbar({
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
             aria-label="Redo"
-            className="w-8 h-8 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-25 active:scale-90 transition-all"
+            className="w-7 h-8 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-25 active:scale-90 transition-all"
           >
             <Redo className="w-3.5 h-3.5 stroke-[2]" />
           </button>

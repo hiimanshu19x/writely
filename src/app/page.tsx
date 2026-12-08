@@ -464,18 +464,7 @@ export default function WritelyApp() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleCreateNote, handleToggleSidebar]);
 
-  if (!isLoaded) {
-    return (
-      <div className="h-full w-full flex items-center justify-center bg-[var(--bg-app)] text-[var(--text-muted)] text-sm">
-        <div className="flex items-center gap-2 font-serif italic animate-pulse">
-          <span>Loading your thoughts...</span>
-        </div>
-      </div>
-    );
-  }
-
-  // Active trash count & unique workspace tags
-  const trashCount = notes.filter((n) => n.isDeleted).length;
+  // Unique workspace tags (must run before any conditional early return)
   const allTags = useMemo(() => {
     const set = new Set<string>();
     notes
@@ -488,6 +477,19 @@ export default function WritelyApp() {
       });
     return Array.from(set).sort();
   }, [notes]);
+
+  if (!isLoaded) {
+    return (
+      <div className="h-full w-full flex items-center justify-center bg-[var(--bg-app)] text-[var(--text-muted)] text-sm">
+        <div className="flex items-center gap-2 font-serif italic animate-pulse">
+          <span>Loading your thoughts...</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Active trash count
+  const trashCount = notes.filter((n) => n.isDeleted).length;
   const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(theme);
 
   return (

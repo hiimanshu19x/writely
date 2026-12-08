@@ -49,13 +49,15 @@ export default function FormattingSidebar({
 }: FormattingSidebarProps) {
   const [linkInput, setLinkInput] = useState('');
   const [showLinkSection, setShowLinkSection] = useState(false);
+  const [, setEditorTick] = useState(0);
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
 
-  // Sync current link & selection when editor updates
+  // Sync current link & selection active states immediately when editor updates
   useEffect(() => {
     if (!editor) return;
 
     const handleSelectionUpdate = () => {
+      setEditorTick((t) => (t + 1) % 1000000);
       const { from, to, empty } = editor.state.selection;
       if (!empty) {
         savedSelectionRef.current = { from, to };
@@ -66,8 +68,10 @@ export default function FormattingSidebar({
       }
     };
 
+    editor.on('transaction', handleSelectionUpdate);
     editor.on('selectionUpdate', handleSelectionUpdate);
     return () => {
+      editor.off('transaction', handleSelectionUpdate);
       editor.off('selectionUpdate', handleSelectionUpdate);
     };
   }, [editor]);

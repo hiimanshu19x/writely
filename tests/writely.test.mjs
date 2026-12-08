@@ -772,4 +772,18 @@ assert.ok(noteListV23Source.includes('max-w-[112px]'), 'Desktop note list tag ch
 
 console.log('✓ Test 23 Passed: Desktop tag strip & All Tags Explorer modal verified.');
 
+// 24. Verify Live Format Selection Sync & Clean Symmetric Dock Selection Bubbles
+console.log('Test 24: Format Sheet Selection Sync & Dock Selection Bubble Geometry');
+
+const mobileToolbarV24Source = fs.readFileSync(path.resolve('./src/components/editor/MobileToolbar.tsx'), 'utf8');
+assert.ok(mobileToolbarV24Source.includes("editor.on('transaction'"), 'MobileToolbar subscribes to Tiptap transaction events for instant format selection feedback');
+assert.ok(mobileToolbarV24Source.includes('aria-pressed={editor.isActive(\'bold\')}') && mobileToolbarV24Source.includes('aria-pressed={isBullet}'), 'Format buttons expose aria-pressed active state');
+assert.ok(!mobileToolbarV24Source.includes('w-8 h-9'), 'Dock icon buttons use symmetric w-9 h-9 squircles instead of squished w-8 h-9 ovals');
+assert.ok(mobileToolbarV24Source.includes('w-9 h-9 flex items-center justify-center rounded-xl'), 'Dock checklist & link use symmetric w-9 h-9 rounded-xl squircle bubble');
+
+const formatSidebarV24Source = fs.readFileSync(path.resolve('./src/components/editor/FormattingSidebar.tsx'), 'utf8');
+assert.ok(formatSidebarV24Source.includes("editor.on('transaction'"), 'Desktop FormattingSidebar also re-renders on transaction for immediate active mark sync');
+
+console.log('✓ Test 24 Passed: Format active selection sync and dock bubble geometry verified.');
+
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

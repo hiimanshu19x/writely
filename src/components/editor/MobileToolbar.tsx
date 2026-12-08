@@ -43,7 +43,26 @@ export default function MobileToolbar({
   const [formatSheetOpen, setFormatSheetOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const [, setEditorTick] = useState(0);
   const savedSelectionRef = useRef<{ from: number; to: number } | null>(null);
+
+  // Re-render immediately whenever Tiptap selection, marks, blocks, or history change
+  useEffect(() => {
+    if (!editor) return;
+    const bump = () => setEditorTick((t) => (t + 1) % 1000000);
+    editor.on('transaction', bump);
+    editor.on('selectionUpdate', bump);
+    editor.on('update', bump);
+    editor.on('focus', bump);
+    editor.on('blur', bump);
+    return () => {
+      editor.off('transaction', bump);
+      editor.off('selectionUpdate', bump);
+      editor.off('update', bump);
+      editor.off('focus', bump);
+      editor.off('blur', bump);
+    };
+  }, [editor]);
 
   useEffect(() => {
     if (openMediaSignal && openMediaSignal > 0) {
@@ -68,6 +87,26 @@ export default function MobileToolbar({
   }, []);
 
   if (!editor) return null;
+
+  const isHeading1 = editor.isActive('heading', { level: 1 });
+  const isHeading2 = editor.isActive('heading', { level: 2 });
+  const isHeading3 = editor.isActive('heading', { level: 3 });
+  const isBullet = editor.isActive('bulletList');
+  const isOrdered = editor.isActive('orderedList');
+  const isBlockquote = editor.isActive('blockquote');
+  const isCode = editor.isActive('code');
+  const isCodeBlock = editor.isActive('codeBlock');
+  const isTaskList = editor.isActive('taskList');
+  const isBody =
+    editor.isActive('paragraph') &&
+    !isHeading1 &&
+    !isHeading2 &&
+    !isHeading3 &&
+    !isBullet &&
+    !isOrdered &&
+    !isBlockquote &&
+    !isCodeBlock &&
+    !isTaskList;
 
   const openLinkModal = () => {
     const { from, to, empty } = editor.state.selection;
@@ -180,9 +219,10 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => setFormatSheetOpen((prev) => !prev)}
             aria-label="Formatting"
-            className={`h-9 px-2 flex items-center justify-center rounded-2xl text-[13.5px] font-bold tracking-tight transition-all active:scale-90 shrink-0 ${
+            aria-pressed={formatSheetOpen}
+            className={`h-9 px-2.5 flex items-center justify-center rounded-xl text-[13.5px] font-bold tracking-tight transition-all active:scale-90 shrink-0 ${
               formatSheetOpen
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+                ? 'bg-[var(--accent-main)]/15 text-[var(--accent-main)] ring-1.5 ring-[var(--accent-main)]/50 shadow-2xs'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
@@ -195,13 +235,14 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => editor.chain().focus().toggleTaskList().run()}
             aria-label="Checklist"
-            className={`w-8 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
-              editor.isActive('taskList')
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+            aria-pressed={isTaskList}
+            className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
+              isTaskList
+                ? 'bg-[var(--accent-main)]/15 text-[var(--accent-main)] ring-1.5 ring-[var(--accent-main)]/50 shadow-2xs'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
-            <CheckSquare className="w-[17px] h-[17px] stroke-[1.9]" />
+            <CheckSquare className="w-[17px] h-[17px] stroke-[2]" />
           </button>
 
           {/* 1-Tap Attach Media */}
@@ -210,9 +251,10 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => setMediaModalOpen(true)}
             aria-label="Attach Media"
-            className={`h-9 px-2 flex items-center gap-1 rounded-2xl text-[11.5px] font-medium transition-all active:scale-90 shrink-0 ${
+            aria-pressed={mediaModalOpen}
+            className={`h-9 px-2 flex items-center gap-1 rounded-xl text-[11.5px] font-medium transition-all active:scale-90 shrink-0 ${
               mediaModalOpen
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+                ? 'bg-[var(--accent-main)]/15 text-[var(--accent-main)] ring-1.5 ring-[var(--accent-main)]/50 shadow-2xs'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
@@ -226,13 +268,14 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={openLinkModal}
             aria-label="Link"
-            className={`w-8 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
+            aria-pressed={editor.isActive('link')}
+            className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all active:scale-90 shrink-0 ${
               editor.isActive('link')
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+                ? 'bg-[var(--accent-main)]/15 text-[var(--accent-main)] ring-1.5 ring-[var(--accent-main)]/50 shadow-2xs'
                 : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
-            <LinkIcon className="w-[17px] h-[17px] stroke-[1.9]" />
+            <LinkIcon className="w-[17px] h-[17px] stroke-[2]" />
           </button>
         </div>
 
@@ -297,12 +340,14 @@ export default function MobileToolbar({
               <div className="grid grid-cols-4 gap-1.5">
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => {
                     editor.chain().focus().toggleHeading({ level: 1 }).run();
                   }}
+                  aria-pressed={isHeading1}
                   className={`py-2 rounded-xl text-sm font-bold border transition-all active:scale-95 ${
-                    editor.isActive('heading', { level: 1 })
-                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)]'
+                    isHeading1
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -310,12 +355,14 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => {
                     editor.chain().focus().toggleHeading({ level: 2 }).run();
                   }}
+                  aria-pressed={isHeading2}
                   className={`py-2 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
-                    editor.isActive('heading', { level: 2 })
-                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)]'
+                    isHeading2
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -323,12 +370,14 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => {
                     editor.chain().focus().toggleHeading({ level: 3 }).run();
                   }}
+                  aria-pressed={isHeading3}
                   className={`py-2 rounded-xl text-xs font-semibold border transition-all active:scale-95 ${
-                    editor.isActive('heading', { level: 3 })
-                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)]'
+                    isHeading3
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -336,12 +385,14 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => {
                     editor.chain().focus().setParagraph().run();
                   }}
+                  aria-pressed={isBody}
                   className={`py-2 rounded-xl text-xs font-medium border transition-all active:scale-95 ${
-                    editor.isActive('paragraph')
-                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)]'
+                    isBody
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -353,11 +404,13 @@ export default function MobileToolbar({
               <div className="grid grid-cols-5 gap-1.5">
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleBold().run()}
                   aria-label="Bold"
+                  aria-pressed={editor.isActive('bold')}
                   className={`h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
                     editor.isActive('bold')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -365,11 +418,13 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleItalic().run()}
                   aria-label="Italic"
+                  aria-pressed={editor.isActive('italic')}
                   className={`h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
                     editor.isActive('italic')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -377,11 +432,13 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleUnderline().run()}
                   aria-label="Underline"
+                  aria-pressed={editor.isActive('underline')}
                   className={`h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
                     editor.isActive('underline')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -389,11 +446,13 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleStrike().run()}
                   aria-label="Strikethrough"
+                  aria-pressed={editor.isActive('strike')}
                   className={`h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
                     editor.isActive('strike')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -401,11 +460,13 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleHighlight().run()}
                   aria-label="Highlight"
+                  aria-pressed={editor.isActive('highlight')}
                   className={`h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
                     editor.isActive('highlight')
-                      ? 'bg-amber-300 text-amber-950 border-amber-400'
+                      ? 'bg-amber-400 text-amber-950 border-amber-500 shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -417,10 +478,12 @@ export default function MobileToolbar({
               <div className="grid grid-cols-4 gap-1.5">
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleBulletList().run()}
+                  aria-pressed={isBullet}
                   className={`h-11 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-medium transition-all active:scale-95 ${
-                    editor.isActive('bulletList')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                    isBullet
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -429,10 +492,12 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                  aria-pressed={isOrdered}
                   className={`h-11 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-medium transition-all active:scale-95 ${
-                    editor.isActive('orderedList')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                    isOrdered
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -441,10 +506,12 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                  aria-pressed={isBlockquote}
                   className={`h-11 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-medium transition-all active:scale-95 ${
-                    editor.isActive('blockquote')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                    isBlockquote
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >
@@ -453,10 +520,12 @@ export default function MobileToolbar({
                 </button>
                 <button
                   type="button"
+                  onMouseDown={preventFocusLoss}
                   onClick={() => editor.chain().focus().toggleCode().run()}
+                  aria-pressed={isCode}
                   className={`h-11 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-medium transition-all active:scale-95 ${
-                    editor.isActive('code')
-                      ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]'
+                    isCode
+                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
                       : 'bg-[var(--bg-card)] border-[var(--border-subtle)] text-[var(--text-main)]'
                   }`}
                 >

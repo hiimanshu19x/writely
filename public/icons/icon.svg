@@ -2,30 +2,40 @@
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#FAF6EE" />
-      <stop offset="100%" stop-color="#EFE6D6" />
+      <stop offset="100%" stop-color="#F2E9D9" />
     </linearGradient>
-    <linearGradient id="strokeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="penGrad" x1="20%" y1="10%" x2="80%" y2="90%">
       <stop offset="0%" stop-color="#A86230" />
-      <stop offset="100%" stop-color="#80471F" />
+      <stop offset="100%" stop-color="#7D431D" />
     </linearGradient>
-    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="130%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#4A280F" flood-opacity="0.22" />
-    </filter>
   </defs>
 
-  <!-- Luxury Squircle Base -->
-  <rect x="18" y="18" width="476" height="476" rx="116" fill="url(#bgGrad)" stroke="#E4D7C2" stroke-width="4" />
+  <!-- Editorial Squircle Card -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#bgGrad)" stroke="#E3D5BF" stroke-width="4" />
 
-  <!-- Inner Chamfer Highlight -->
-  <rect x="28" y="28" width="456" height="456" rx="106" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-opacity="0.65" />
-
-  <!-- Signature Geometric 'W' Calligraphic Monogram -->
-  <g filter="url(#dropShadow)">
-    <path d="M128 148 L192 364 L256 212 L320 364 L384 148" 
-          stroke="url(#strokeGrad)" 
-          stroke-width="50" 
-          stroke-linecap="round" 
-          stroke-linejoin="round" 
-          fill="none" />
+  <!-- Fountain Pen Silhouette + Flowing Ink Swash -->
+  <g fill="url(#penGrad)">
+    <!-- Barrel, Cap & Double Collar Band -->
+    <g transform="translate(324 198) rotate(32)">
+      <!-- Rounded Top Finial -->
+      <path d="M-19 -112 C-19 -128 19 -128 19 -112 L19 -104 L-19 -104 Z" />
+      <!-- Upper Barrel -->
+      <rect x="-21" y="-98" width="42" height="106" rx="10" />
+      <!-- Pocket Clip -->
+      <path d="M22 -96 C38 -96 41 -80 41 -58 L41 18 C41 26 32 30 29 22 C28 17 32 14 32 8 L32 -66 C32 -78 29 -84 22 -84 Z" />
+      <!-- Middle Grip Collar Below Double Ring -->
+      <rect x="-18" y="20" width="36" height="48" rx="4" />
+      <!-- Double Collar Ring Accent -->
+      <rect x="-20" y="12" width="40" height="4" rx="2" />
+      <!-- Nib Assembly -->
+      <path d="M-14 74 L-24 98 L-2 152 L2 152 L24 98 L14 74 Z" />
+    </g>
+    <!-- Slit & Breather Hole Cutout -->
+    <g transform="translate(324 198) rotate(32)" fill="#F7EFE1">
+      <circle cx="0" cy="108" r="4.5" />
+      <rect x="-1.4" y="112" width="2.8" height="40" />
+    </g>
+    <!-- Flowing Calligraphic Ink Swash -->
+    <path d="M84 396 C118 334 188 310 218 334 C238 350 186 382 204 398 C222 414 274 392 304 366 C272 384 228 400 216 386 C204 374 246 344 226 324 C194 294 114 324 84 396 Z" />
   </g>
 </svg>

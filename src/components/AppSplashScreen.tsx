@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { ThemeId } from '@/types/note';
+import WritelyLogoMark from '@/components/WritelyLogoMark';
 
 interface AppSplashScreenProps {
   currentTheme: ThemeId;
@@ -55,18 +56,18 @@ export default function AppSplashScreen({ currentTheme }: AppSplashScreenProps) 
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[var(--bg-app)] select-none transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-        isFadingOut ? 'opacity-0 pointer-events-none scale-105 blur-[1px]' : 'opacity-100 scale-100'
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[var(--bg-app)] select-none transition-all duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        isFadingOut ? 'opacity-0 pointer-events-none scale-105' : 'opacity-100 scale-100'
       }`}
     >
       <div className="flex flex-col items-center animate-in fade-in zoom-in-95 duration-500">
         {/* Glowing Ambient Halo */}
         <div className="relative mb-5 group">
           <div className="absolute -inset-4 rounded-3xl bg-[var(--accent-main)]/20 blur-xl animate-pulse-subtle" />
-          
-          {/* Signature App Logo Box */}
-          <div className="relative w-20 h-20 rounded-3xl bg-[var(--accent-main)] flex items-center justify-center text-[var(--accent-contrast)] font-bold text-3xl shadow-xl shadow-[var(--accent-main)]/25 ring-1 ring-black/10 dark:ring-white/20 transform transition-transform duration-500 hover:scale-105">
-            W
+
+          {/* High-Resolution Fountain Pen App Emblem */}
+          <div className="relative w-22 h-22 rounded-[26px] bg-[var(--accent-main)] flex items-center justify-center text-[var(--accent-contrast)] shadow-xl shadow-[var(--accent-main)]/25 ring-1 ring-black/10 dark:ring-white/20 transform transition-transform duration-500 hover:scale-105">
+            <WritelyLogoMark className="w-13 h-13" label="Writely" />
           </div>
         </div>
 

@@ -28,7 +28,9 @@ import {
   Sparkles,
   RotateCcw,
   Pin,
+  Command,
 } from 'lucide-react';
+import WritelyLogoMark from '@/components/WritelyLogoMark';
 
 interface MobileHomeScreenProps {
   notes: Note[];
@@ -271,13 +273,13 @@ export default function MobileHomeScreen({
               {isDarkTheme ? <Moon className="w-4 h-4 text-sky-400" /> : <Sun className="w-4 h-4 text-amber-600" />}
             </button>
 
-            {/* Profile / Monogram circle avatar */}
+            {/* Writely Brand Emblem -> Opens Settings */}
             <button
               onClick={onOpenSettings}
               title="Open Settings"
-              className="w-10 h-10 rounded-full bg-[var(--accent-main)] text-[var(--accent-contrast)] flex items-center justify-center text-base font-bold shadow-xs ring-2 ring-black/5 dark:ring-white/10 transition-transform duration-200 active:scale-95"
+              className="w-10 h-10 rounded-full bg-[var(--accent-main)] text-[var(--accent-contrast)] flex items-center justify-center shadow-xs ring-2 ring-black/5 dark:ring-white/10 transition-transform duration-200 active:scale-95"
             >
-              W
+              <WritelyLogoMark className="w-5.5 h-5.5" label="Writely" />
             </button>
           </div>
         </div>
@@ -303,9 +305,10 @@ export default function MobileHomeScreen({
             ) : (
               <button
                 onClick={onOpenCommandPalette}
-                className="px-2 py-0.5 rounded-lg bg-[var(--bg-card-hover)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] shrink-0 flex items-center gap-1 active:scale-95"
+                title="Open Command Palette"
+                className="h-6 px-2 rounded-lg bg-[var(--bg-card-hover)] border border-[var(--border-subtle)] text-[10.5px] font-sans font-semibold leading-none text-[var(--text-muted)] shrink-0 inline-flex items-center gap-[3px] active:scale-95"
               >
-                <span>⌘</span>
+                <Command className="w-2.5 h-2.5 stroke-[2.2]" />
                 <span>K</span>
               </button>
             )}

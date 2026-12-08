@@ -141,7 +141,7 @@ export default function RootLayout({
                     oled: { bg: '#000000', fg: '#FFFFFF' }
                   };
                   var colors = palette[savedTheme] || palette.paper;
-                  var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='1' y='1' width='62' height='62' rx='16' fill='" + colors.bg + "' stroke='" + colors.fg + "' stroke-opacity='0.18' stroke-width='2'/><path d='M16 18 L24 46 L32 26 L40 46 L48 18' stroke='" + colors.fg + "' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>";
+                  var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='1' y='1' width='62' height='62' rx='16' fill='" + colors.bg + "' stroke='" + colors.fg + "' stroke-opacity='0.18' stroke-width='2'/><g transform='translate(39 24) rotate(32)' fill='" + colors.fg + "'><rect x='-3' y='-14' width='6' height='17' rx='2.5'/><path d='M-2.2 5 L-3.8 10 L-0.4 17 L0.4 17 L3.8 10 L2.2 5 Z'/></g><path d='M12 49 C17 41 26 39 29 42 C31 44 25 48 28 50 C31 52 36 49 38 45' stroke='" + colors.fg + "' stroke-width='2.6' stroke-linecap='round' fill='none'/></svg>";
                   var svgUrl = 'data:image/svg+xml,' + encodeURIComponent(svg);
                   var pngUrl = null;
                   try {
@@ -165,16 +165,34 @@ export default function RootLayout({
                       ctx.lineWidth = 2;
                       ctx.stroke();
                       ctx.restore();
+                      ctx.save();
+                      ctx.translate(39, 24);
+                      ctx.rotate((32 * Math.PI) / 180);
+                      ctx.fillStyle = colors.fg;
                       ctx.beginPath();
-                      ctx.moveTo(16, 18);
-                      ctx.lineTo(24, 46);
-                      ctx.lineTo(32, 26);
-                      ctx.lineTo(40, 46);
-                      ctx.lineTo(48, 18);
+                      if (typeof ctx.roundRect === 'function') {
+                        ctx.roundRect(-3, -14, 6, 17, 2.5);
+                      } else {
+                        ctx.rect(-3, -14, 6, 17);
+                      }
+                      ctx.fill();
+                      ctx.beginPath();
+                      ctx.moveTo(-2.2, 5);
+                      ctx.lineTo(-3.8, 10);
+                      ctx.lineTo(0, 17.5);
+                      ctx.lineTo(3.8, 10);
+                      ctx.lineTo(2.2, 5);
+                      ctx.closePath();
+                      ctx.fill();
+                      ctx.restore();
+                      ctx.beginPath();
+                      ctx.moveTo(12, 49);
+                      ctx.bezierCurveTo(17, 41, 26, 39, 29, 42);
+                      ctx.bezierCurveTo(31, 44, 25, 48, 28, 50);
+                      ctx.bezierCurveTo(31, 52, 36, 49, 38, 45);
                       ctx.strokeStyle = colors.fg;
-                      ctx.lineWidth = 6.5;
+                      ctx.lineWidth = 2.6;
                       ctx.lineCap = 'round';
-                      ctx.lineJoin = 'round';
                       ctx.stroke();
                       pngUrl = c.toDataURL('image/png');
                     }

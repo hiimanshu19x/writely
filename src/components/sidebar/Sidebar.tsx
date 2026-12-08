@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Note, NoteFilter, ThemeId } from '@/types/note';
 import NoteListItem from './NoteListItem';
+import WritelyLogoMark from '@/components/WritelyLogoMark';
 import { buildTagStyleMap, normalizeTag } from '@/lib/tag-colors';
 
 interface SidebarProps {
@@ -202,8 +203,8 @@ export default function Sidebar({
       {/* Top Header & Brand */}
       <div className="p-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-[var(--accent-main)] flex items-center justify-center text-[var(--accent-contrast)] font-bold text-base shadow-sm shadow-[var(--accent-main)]/30 ring-1 ring-black/10 dark:ring-white/20">
-            W
+          <div className="w-9 h-9 rounded-xl bg-[var(--accent-main)] flex items-center justify-center text-[var(--accent-contrast)] shadow-sm shadow-[var(--accent-main)]/30 ring-1 ring-black/10 dark:ring-white/20 shrink-0">
+            <WritelyLogoMark className="w-5.5 h-5.5" label="Writely" />
           </div>
           <div>
             <h1 className="font-bold text-sm tracking-tight text-[var(--text-main)] leading-none">
@@ -238,8 +239,9 @@ export default function Sidebar({
             </div>
             <span className="font-semibold tracking-wide">New Note</span>
           </div>
-          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-black/15 text-[var(--accent-contrast)] border border-[var(--accent-contrast)]/20">
-            ⌘N
+          <kbd className="inline-flex items-center gap-[3px] h-5 px-1.5 rounded-md bg-black/18 dark:bg-black/25 text-[var(--accent-contrast)] border border-white/20 font-sans text-[10.5px] font-semibold leading-none tracking-tight shadow-2xs">
+            <Command className="w-2.5 h-2.5 stroke-[2.3]" />
+            <span>N</span>
           </kbd>
         </button>
 
@@ -251,15 +253,16 @@ export default function Sidebar({
             placeholder="Search notes..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8.5 pr-12 py-2 rounded-xl text-xs bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-main)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent-main)] focus:ring-2 focus:ring-[var(--accent-main)]/15 transition-all shadow-2xs"
+            className="w-full pl-8.5 pr-13 py-2 rounded-xl text-xs bg-[var(--bg-card)]/90 border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-main)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent-main)] focus:ring-2 focus:ring-[var(--accent-main)]/15 transition-all shadow-2xs"
           />
           <button
             type="button"
             onClick={onOpenCommandPalette}
             title="Open Command Palette (⌘K)"
-            className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-[var(--border-subtle)]/70 hover:bg-[var(--border-strong)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)] hover:text-[var(--text-main)] transition-all shadow-2xs"
+            className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-[3px] h-5 px-1.5 rounded-md bg-[var(--bg-app)]/90 hover:bg-[var(--bg-card-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] font-sans text-[10.5px] font-semibold leading-none tracking-tight text-[var(--text-muted)] hover:text-[var(--text-main)] transition-all shadow-2xs"
           >
-            ⌘K
+            <Command className="w-2.5 h-2.5 stroke-[2.3]" />
+            <span>K</span>
           </button>
         </div>
       </div>

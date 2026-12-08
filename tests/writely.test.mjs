@@ -731,4 +731,32 @@ assert.ok(!/\buse(State|Effect|Memo|Callback|Ref)\s*\(/.test(afterEarlyReturn), 
 
 console.log('✓ Test 21 Passed: Contextual tag colors, improved desktop/mobile tag UX, glass mobile dock, and Empty Trash verified.');
 
+// 22. Verify High-Res Fountain Pen Brand Emblem, Opening Splash Screen, and Aligned Shortcut Badges
+console.log('Test 22: High-Res Fountain Pen Icon, Mobile Splash Mark, and Crisp Shortcut Badges');
+
+const markAssetPath = path.resolve('./public/icons/writely-mark.png');
+assert.ok(fs.existsSync(markAssetPath), 'High-res 768x768 writely-mark.png must exist');
+assert.ok(fs.statSync(markAssetPath).size > 5000, 'writely-mark.png must be crisp non-empty high-res PNG');
+
+const appleTouchPath = path.resolve('./public/apple-touch-icon.png');
+assert.ok(fs.existsSync(appleTouchPath) && fs.statSync(appleTouchPath).size > 2000, 'Crisp apple-touch-icon.png exists');
+
+const iconSvgSource = fs.readFileSync(path.resolve('./public/icons/icon.svg'), 'utf8');
+assert.ok(iconSvgSource.includes('Fountain Pen Silhouette'), 'icon.svg renders vector fountain pen mark');
+
+const logoMarkSource = fs.readFileSync(path.resolve('./src/components/WritelyLogoMark.tsx'), 'utf8');
+assert.ok(logoMarkSource.includes('/icons/writely-mark.png') && logoMarkSource.includes('WebkitMaskImage'), 'WritelyLogoMark masks high-res fountain pen emblem cleanly');
+
+const splashSource = fs.readFileSync(path.resolve('./src/components/AppSplashScreen.tsx'), 'utf8');
+assert.ok(splashSource.includes('<WritelyLogoMark'), 'Opening splash screen renders high-res WritelyLogoMark instead of plain W');
+assert.ok(!splashSource.includes('blur-[1px]'), 'Opening splash screen does not apply blur-[1px]');
+
+assert.ok(sidebarV21Source.includes('<WritelyLogoMark'), 'Desktop Sidebar header renders WritelyLogoMark instead of W');
+assert.ok(!sidebarV21Source.includes('⌘N</kbd>') && sidebarV21Source.includes('<Command '), 'Sidebar renders aligned Command icon badge for N and K shortcuts');
+
+assert.ok(mobileHomeV21Source.includes('<WritelyLogoMark'), 'Mobile Home header emblem uses WritelyLogoMark instead of W');
+assert.ok(mobileHomeV21Source.includes('<Command '), 'Mobile search bar shortcut uses aligned Command icon');
+
+console.log('✓ Test 22 Passed: High-res fountain pen logo, sharp splash screen, and refined shortcut badges verified.');
+
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

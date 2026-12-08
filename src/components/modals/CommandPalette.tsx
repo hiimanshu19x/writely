@@ -16,6 +16,7 @@ import {
   ArrowRight,
   SlidersHorizontal,
   Pin,
+  Command as CommandIcon,
 } from 'lucide-react';
 import { Note, ThemeId, FontFamilyId } from '@/types/note';
 
@@ -394,8 +395,15 @@ export default function CommandPalette({
                   </div>
 
                   {item.shortcut && (
-                    <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--border-subtle)] text-[var(--text-muted)] shrink-0 ml-2">
-                      {item.shortcut}
+                    <kbd className="inline-flex items-center gap-[2px] h-5 px-1.5 rounded-md bg-[var(--border-subtle)]/80 border border-[var(--border-subtle)] text-[10px] font-sans font-semibold leading-none text-[var(--text-muted)] shrink-0 ml-2">
+                      {item.shortcut.startsWith('⌘') ? (
+                        <>
+                          <CommandIcon className="w-2.5 h-2.5 stroke-[2.2]" />
+                          <span>{item.shortcut.slice(1)}</span>
+                        </>
+                      ) : (
+                        item.shortcut
+                      )}
                     </kbd>
                   )}
                 </button>

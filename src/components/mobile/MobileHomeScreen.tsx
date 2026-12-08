@@ -3,6 +3,13 @@
 import React, { useState, useMemo } from 'react';
 import { Note, NoteFilter, ThemeId } from '@/types/note';
 import {
+  TagColorConfig,
+  buildTagStyleMap,
+  getContextualTagStyle,
+  getNoteTagStyles,
+  normalizeTag,
+} from '@/lib/tag-colors';
+import {
   Search,
   FileText,
   Star,
@@ -44,75 +51,8 @@ interface MobileHomeScreenProps {
   onOpenCommandPalette: () => void;
   onOpenStats?: () => void;
   onOpenEditor?: () => void;
+  onEmptyTrash?: () => void;
 }
-
-interface TagColorConfig {
-  bg: string;
-  text: string;
-  stripe: string;
-  border: string;
-  darkBg: string;
-  darkText: string;
-  darkStripe: string;
-}
-
-// Preset pastel tag color palettes matching reference UI
-const TAG_COLOR_PALETTES: Record<string, TagColorConfig> = {
-  personal: {
-    bg: '#FCE8DE',
-    text: '#8B482B',
-    stripe: '#D96538',
-    border: '#F8D3C1',
-    darkBg: '#3B241C',
-    darkText: '#F5BEAA',
-    darkStripe: '#E07D54',
-  },
-  work: {
-    bg: '#E1F0FF',
-    text: '#1E40AF',
-    stripe: '#2563EB',
-    border: '#BFDBFE',
-    darkBg: '#1E293B',
-    darkText: '#93C5FD',
-    darkStripe: '#60A5FA',
-  },
-  ideas: {
-    bg: '#FEF3C7',
-    text: '#92400E',
-    stripe: '#F59E0B',
-    border: '#FDE68A',
-    darkBg: '#332711',
-    darkText: '#FCD34D',
-    darkStripe: '#FBBF24',
-  },
-  travel: {
-    bg: '#D1FAE5',
-    text: '#065F46',
-    stripe: '#10B981',
-    border: '#A7F3D0',
-    darkBg: '#132C24',
-    darkText: '#6EE7B7',
-    darkStripe: '#34D399',
-  },
-  books: {
-    bg: '#F3E8FF',
-    text: '#6B21A8',
-    stripe: '#9333EA',
-    border: '#E9D5FF',
-    darkBg: '#281A3C',
-    darkText: '#D8B4FE',
-    darkStripe: '#C084FC',
-  },
-};
-
-// Dynamic color generator for any arbitrary tag
-const FALLBACK_PALETTES: TagColorConfig[] = [
-  { bg: '#EFE8FC', text: '#5E3FA2', stripe: '#7C3AED', border: '#DDD1F8', darkBg: '#281E42', darkText: '#C4B5FD', darkStripe: '#A78BFA' },
-  { bg: '#F4EFE6', text: '#6B5738', stripe: '#D97706', border: '#E8DDCB', darkBg: '#352D21', darkText: '#E9D5BD', darkStripe: '#FBBF24' },
-  { bg: '#FCE7F3', text: '#9D174D', stripe: '#DB2777', border: '#FBCFE8', darkBg: '#3C1828', darkText: '#F472B6', darkStripe: '#F472B6' },
-  { bg: '#E0F2FE', text: '#075985', stripe: '#0284C7', border: '#BAE6FD', darkBg: '#112C3E', darkText: '#38BDF8', darkStripe: '#38BDF8' },
-  { bg: '#CCFBF1', text: '#115E59', stripe: '#0D9488', border: '#99F6E4', darkBg: '#133532', darkText: '#2DD4BF', darkStripe: '#2DD4BF' },
-];
 
 const THEMES_CYCLE: ThemeId[] = [
   'paper',
@@ -146,6 +86,7 @@ export default function MobileHomeScreen({
   onOpenCommandPalette,
   onOpenStats,
   onOpenEditor,
+  onEmptyTrash,
 }: MobileHomeScreenProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [internalSelectedTag, setInternalSelectedTag] = useState<string | null>(null);
@@ -176,13 +117,18 @@ export default function MobileHomeScreen({
     notes.forEach((n) => {
       if (!n.isDeleted && n.tags && Array.isArray(n.tags)) {
         n.tags.forEach((t) => {
-          const clean = t.replace(/^#/, '').trim().toLowerCase();
+          const clean = normalizeTag(t);
           if (clean) set.add(clean);
         });
       }
     });
     return Array.from(set).sort();
   }, [notes]);
+
+  const tagStyleMap = useMemo(
+    () => buildTagStyleMap(notes, availableTags),
+    [notes, availableTags]
+  );
 
   // Filtered tags for the colorful popup modal
   const modalFilteredTags = useMemo(() => {
@@ -286,19 +232,11 @@ export default function MobileHomeScreen({
     });
   };
 
-  // Get harmonic tag styles deterministically
+  // Get contextual, distinct tag styles matching the note domain & tag semantics
   const getTagStyle = (rawTag: string): TagColorConfig => {
-    const key = rawTag.replace(/^#/, '').trim().toLowerCase();
-    if (TAG_COLOR_PALETTES[key]) {
-      return TAG_COLOR_PALETTES[key];
-    }
-    // Deterministic hash code for any custom tag
-    let hash = 0;
-    for (let i = 0; i < key.length; i++) {
-      hash = key.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const index = Math.abs(hash) % FALLBACK_PALETTES.length;
-    return FALLBACK_PALETTES[index];
+    const key = normalizeTag(rawTag);
+    if (tagStyleMap[key]) return tagStyleMap[key];
+    return getContextualTagStyle(key);
   };
 
   const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(currentTheme);
@@ -508,18 +446,18 @@ export default function MobileHomeScreen({
                   style={{
                     backgroundColor: isDarkTheme ? style.darkBg : style.bg,
                     color: isDarkTheme ? style.darkText : style.text,
-                    border: isSelected ? `2px solid ${stripeColor}` : '2px solid transparent',
+                    border: isSelected
+                      ? `2px solid ${stripeColor}`
+                      : `1.5px solid ${isDarkTheme ? style.darkBorder : style.border}`,
                   }}
-                  className={`h-8 px-3.5 rounded-full text-xs font-semibold tracking-wide flex items-center gap-1.5 shrink-0 transition-all duration-200 active:scale-95 ${
-                    isSelected ? 'shadow-xs scale-[1.02]' : 'opacity-90 hover:opacity-100'
+                  className={`h-8 px-3 rounded-full text-xs font-semibold tracking-wide flex items-center gap-1.5 shrink-0 transition-all duration-200 active:scale-95 ${
+                    isSelected ? 'shadow-xs scale-[1.02]' : 'opacity-95 hover:opacity-100'
                   }`}
                 >
-                  {isSelected && (
-                    <span
-                      style={{ backgroundColor: stripeColor }}
-                      className="w-1.5 h-1.5 rounded-full shrink-0"
-                    />
-                  )}
+                  <span
+                    style={{ backgroundColor: stripeColor }}
+                    className="w-2 h-2 rounded-full shrink-0"
+                  />
                   <span>#{tag}</span>
                 </button>
               );
@@ -618,6 +556,28 @@ export default function MobileHomeScreen({
             </div>
           </div>
 
+          {/* Premium Empty Trash Banner on Mobile when viewing Trash */}
+          {currentFilter === 'trash' && trashCount > 0 && onEmptyTrash && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[var(--danger-subtle)]/65 border border-[var(--danger-main)]/20 shadow-2xs animate-in fade-in">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[var(--danger-main)]">
+                  {trashCount} {trashCount === 1 ? 'note' : 'notes'} in Trash
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Clear all notes and local attachments permanently
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onEmptyTrash}
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-[var(--danger-main)] text-white text-xs font-semibold shadow-sm hover:opacity-90 active:scale-95 transition-all flex items-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Empty Trash</span>
+              </button>
+            </div>
+          )}
+
           {/* Active Filtered Tag Bar with Delete Tag Option */}
           {selectedTag && (
             <div className="flex items-center justify-between px-4 py-3 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] shadow-xs animate-in fade-in">
@@ -682,11 +642,13 @@ export default function MobileHomeScreen({
           ) : (
             <div className="space-y-3">
               {filteredNotes.map((note, idx) => {
-                // Determine primary tag only if note actually has tags
-                const hasTags = note.tags && Array.isArray(note.tags) && note.tags.length > 0;
-                const rawTag = hasTags ? note.tags[0] : null;
-                const cleanTag = rawTag ? rawTag.replace(/^#/, '').trim().toLowerCase() : null;
-                const tagStyle = cleanTag ? getTagStyle(cleanTag) : null;
+                // Determine context-aware distinct tag styles only if note actually has tags
+                const noteStyledTags = getNoteTagStyles(note.tags, {
+                  title: note.title,
+                  plainText: note.plainText,
+                  tags: note.tags,
+                });
+                const tagStyle = noteStyledTags.length > 0 ? noteStyledTags[0].style : null;
                 const isMenuOpen = menuNoteId === note.id;
                 const stripeColor = tagStyle
                   ? isDarkTheme
@@ -878,17 +840,29 @@ export default function MobileHomeScreen({
                         {note.plainText || 'No text content yet...'}
                       </p>
 
-                      {/* Footer Row: Tag Chip + Date + Status Badges */}
-                      <div className="flex items-center flex-wrap gap-2 text-[11px] text-[var(--text-muted)]">
-                        {cleanTag && tagStyle && (
+                      {/* Footer Row: Contextual Tag Chips + Date + Status Badges */}
+                      <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-[var(--text-muted)]">
+                        {noteStyledTags.slice(0, 3).map(({ tag, style }) => (
                           <span
+                            key={tag}
                             style={{
-                              backgroundColor: isDarkTheme ? tagStyle.darkBg : tagStyle.bg,
-                              color: isDarkTheme ? tagStyle.darkText : tagStyle.text,
+                              backgroundColor: isDarkTheme ? style.darkBg : style.bg,
+                              color: isDarkTheme ? style.darkText : style.text,
+                              borderColor: isDarkTheme ? style.darkBorder : style.border,
                             }}
-                            className="px-2.5 py-0.5 rounded-full font-bold tracking-tight text-[10px]"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-bold tracking-tight text-[10px]"
                           >
-                            #{cleanTag}
+                            <span
+                              style={{ backgroundColor: isDarkTheme ? style.darkStripe : style.stripe }}
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                            />
+                            <span>#{tag}</span>
+                          </span>
+                        ))}
+
+                        {noteStyledTags.length > 3 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--border-subtle)]/70 text-[var(--text-muted)] font-mono text-[10px]">
+                            +{noteStyledTags.length - 3}
                           </span>
                         )}
 
@@ -906,7 +880,7 @@ export default function MobileHomeScreen({
                           </span>
                         )}
 
-                        {cleanTag && tagStyle && <span>&bull;</span>}
+                        {noteStyledTags.length > 0 && <span>&bull;</span>}
 
                         <span>{formatNoteDate(note.updatedAt)}</span>
                       </div>

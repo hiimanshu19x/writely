@@ -150,25 +150,25 @@ export default function MobileToolbar({
 
   return (
     <>
-      {/* Sleek, Uncluttered Mobile Floating Capsule Toolbar */}
+      {/* Premium Apple-Grade Mobile Floating Glass Capsule Dock */}
       <div
         style={{
-          bottom: keyboardOffset > 0 ? `${keyboardOffset + 8}px` : undefined,
+          bottom: keyboardOffset > 0 ? `${keyboardOffset + 10}px` : undefined,
         }}
-        className="no-print md:hidden fixed bottom-[max(env(safe-area-inset-bottom),0.65rem)] left-3 right-3 z-40 rounded-2xl bg-[var(--bg-toolbar)] backdrop-blur-xl border border-[var(--border-strong)]/80 shadow-xl px-2 py-1.5 flex items-center justify-between gap-1 ring-1 ring-black/5 dark:ring-white/10 transition-[bottom] duration-150"
+        className="no-print md:hidden fixed bottom-[max(env(safe-area-inset-bottom),0.75rem)] left-3 right-3 z-40 rounded-[24px] bg-[var(--bg-toolbar)]/92 backdrop-blur-2xl border border-[var(--border-strong)]/55 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.22),0_2px_10px_-2px_rgba(0,0,0,0.08)] ring-1 ring-white/30 dark:ring-white/10 px-2 py-1.5 flex items-center justify-between gap-1 transition-[bottom] duration-150"
       >
-        {/* Left: Primary Simple Tools */}
-        <div className="flex items-center gap-1">
-          {/* Quick Insert (`/`) */}
+        {/* Left: Primary Hero CTA + Unified Formatting Controls */}
+        <div className="flex items-center gap-0.5 min-w-0">
+          {/* Quick Insert (`/`) Hero Pill */}
           <button
             type="button"
             onMouseDown={preventFocusLoss}
             onClick={triggerQuickSlash}
             aria-label="Quick Insert"
             title="Quick insert (/)"
-            className="h-9 px-2.5 flex items-center gap-1 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-main)] active:scale-95 transition-transform"
+            className="h-9 px-3 flex items-center gap-1.5 rounded-2xl bg-[var(--accent-main)] text-[var(--accent-contrast)] text-xs font-semibold shadow-sm shadow-[var(--accent-main)]/25 active:scale-95 transition-all shrink-0 mr-0.5"
           >
-            <Slash className="w-3.5 h-3.5 text-[var(--accent-main)]" />
+            <Slash className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Insert</span>
           </button>
 
@@ -178,13 +178,13 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => setFormatSheetOpen((prev) => !prev)}
             aria-label="Formatting"
-            className={`h-9 px-2.5 flex items-center gap-1 rounded-xl text-xs font-semibold transition-all active:scale-95 ${
+            className={`h-9 px-2.5 flex items-center gap-1 rounded-2xl text-xs font-semibold transition-all active:scale-90 shrink-0 ${
               formatSheetOpen
-                ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] shadow-xs'
-                : 'text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+                : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
-            <Type className="w-3.5 h-3.5" />
+            <Type className="w-3.5 h-3.5 stroke-[2]" />
             <span>Aa</span>
           </button>
 
@@ -194,13 +194,13 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => editor.chain().focus().toggleTaskList().run()}
             aria-label="Checklist"
-            className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all active:scale-95 ${
+            className={`w-9 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
               editor.isActive('taskList')
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)]'
-                : 'text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+                : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
-            <CheckSquare className="w-4 h-4" />
+            <CheckSquare className="w-[17px] h-[17px] stroke-[1.9]" />
           </button>
 
           {/* 1-Tap Attach Media */}
@@ -209,42 +209,46 @@ export default function MobileToolbar({
             onMouseDown={preventFocusLoss}
             onClick={() => setMediaModalOpen(true)}
             aria-label="Attach Media"
-            className={`h-9 px-2.5 flex items-center gap-1 rounded-xl text-xs font-semibold border transition-all active:scale-95 ${
+            className={`h-9 px-2 flex items-center gap-1 rounded-2xl text-xs font-medium transition-all active:scale-90 shrink-0 ${
               mediaModalOpen
-                ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] border-[var(--accent-main)] shadow-xs'
-                : 'bg-[var(--accent-subtle)] text-[var(--accent-main)] border-[var(--accent-main)]/25'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+                : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
-            <Paperclip className="w-3.5 h-3.5" />
+            <Paperclip className="w-3.5 h-3.5 stroke-[2]" />
             <span>Attach</span>
           </button>
-        </div>
 
-        {/* Right: Link + Undo/Redo */}
-        <div className="flex items-center gap-0.5">
+          {/* Hyperlink */}
           <button
             type="button"
             onMouseDown={preventFocusLoss}
             onClick={openLinkModal}
             aria-label="Link"
-            className={`w-8 h-9 flex items-center justify-center rounded-xl transition-all active:scale-95 ${
+            className={`w-9 h-9 flex items-center justify-center rounded-2xl transition-all active:scale-90 shrink-0 ${
               editor.isActive('link')
-                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)]'
-                : 'text-[var(--text-main)] hover:bg-[var(--bg-card-hover)]'
+                ? 'bg-[var(--accent-subtle)] text-[var(--accent-main)] ring-1 ring-[var(--accent-main)]/25'
+                : 'text-[var(--text-main)]/85 hover:bg-[var(--bg-card-hover)]'
             }`}
           >
-            <LinkIcon className="w-4 h-4" />
+            <LinkIcon className="w-[17px] h-[17px] stroke-[1.9]" />
           </button>
+        </div>
 
+        {/* Hairline Divider */}
+        <div className="w-px h-5 bg-[var(--border-strong)]/40 shrink-0" />
+
+        {/* Right: History Pill Well (Undo / Redo) */}
+        <div className="flex items-center gap-0.5 rounded-2xl bg-[var(--bg-card)]/70 border border-[var(--border-subtle)]/60 p-0.5 shrink-0">
           <button
             type="button"
             onMouseDown={preventFocusLoss}
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
             aria-label="Undo"
-            className="w-8 h-9 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-30 active:scale-95 transition-all"
+            className="w-8 h-8 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-25 active:scale-90 transition-all"
           >
-            <Undo className="w-4 h-4" />
+            <Undo className="w-3.5 h-3.5 stroke-[2]" />
           </button>
 
           <button
@@ -253,9 +257,9 @@ export default function MobileToolbar({
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
             aria-label="Redo"
-            className="w-8 h-9 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-30 active:scale-95 transition-all"
+            className="w-8 h-8 flex items-center justify-center rounded-xl text-[var(--text-main)] hover:bg-[var(--bg-card-hover)] disabled:opacity-25 active:scale-90 transition-all"
           >
-            <Redo className="w-4 h-4" />
+            <Redo className="w-3.5 h-3.5 stroke-[2]" />
           </button>
         </div>
       </div>
@@ -274,16 +278,17 @@ export default function MobileToolbar({
             <div
               onClick={(e) => e.stopPropagation()}
               onMouseDown={preventFocusLoss}
-              className="bg-[var(--bg-dialog)] border-t border-[var(--border-strong)] rounded-t-3xl p-4 pb-[max(env(safe-area-inset-bottom),1.25rem)] shadow-2xl max-w-lg mx-auto w-full animate-in slide-in-from-bottom-5 duration-200 space-y-3.5"
+              className="bg-[var(--bg-dialog)]/95 backdrop-blur-2xl border-t border-[var(--border-strong)] rounded-t-[28px] px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),1.35rem)] shadow-2xl max-w-lg mx-auto w-full animate-in slide-in-from-bottom-5 duration-200 space-y-3.5"
             >
+              <div className="w-10 h-1 rounded-full bg-[var(--text-muted)]/30 mx-auto" />
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-[var(--text-main)]">Format</span>
+                <span className="text-sm font-bold tracking-tight text-[var(--text-main)]">Format</span>
                 <button
                   type="button"
                   onClick={() => setFormatSheetOpen(false)}
-                  className="p-1.5 rounded-full bg-[var(--bg-card)] text-[var(--text-muted)]"
+                  className="w-7 h-7 rounded-full bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-muted)] flex items-center justify-center active:scale-90 transition-transform"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 

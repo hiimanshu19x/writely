@@ -38,6 +38,7 @@ interface CommandPaletteProps {
   onTogglePinNote?: () => void;
   onToggleArchiveNote?: () => void;
   onToggleFormatting?: () => void;
+  onEmptyTrash?: () => void;
 }
 
 export default function CommandPalette({
@@ -59,6 +60,7 @@ export default function CommandPalette({
   onTogglePinNote,
   onToggleArchiveNote,
   onToggleFormatting,
+  onEmptyTrash,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -220,6 +222,16 @@ export default function CommandPalette({
         icon: Trash2,
         action: () => onViewTrash(),
       },
+      ...(onEmptyTrash && notes.some((n) => n.isDeleted)
+        ? [
+            {
+              id: 'cmd-empty-trash',
+              title: `Empty Trash (${notes.filter((n) => n.isDeleted).length} notes)`,
+              icon: Trash2,
+              action: () => onEmptyTrash(),
+            },
+          ]
+        : []),
       {
         id: 'cmd-delete-note',
         title: 'Delete current note',
@@ -244,6 +256,8 @@ export default function CommandPalette({
     onTogglePinNote,
     onToggleArchiveNote,
     onDeleteCurrentNote,
+    onEmptyTrash,
+    notes,
   ]);
 
   // Combine items for keyboard navigation

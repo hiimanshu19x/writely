@@ -15,6 +15,12 @@ import {
   filterSlashCommands,
 } from '../src/lib/slash-commands.js';
 import { extractPlainText, INITIAL_SEED_NOTE } from '../src/lib/db.js';
+import {
+  TAG_PALETTES,
+  getContextualTagStyle,
+  getNoteTagStyles,
+  buildTagStyleMap,
+} from '../src/lib/tag-colors.js';
 
 console.log('--- RUNNING WRITELY VERIFICATION SUITE ---');
 
@@ -651,5 +657,71 @@ const pageLayoutVerifySource = fs.readFileSync(path.resolve('./src/app/page.tsx'
 assert.ok(pageLayoutVerifySource.includes('100dvh') && pageLayoutVerifySource.includes('no-print'), 'page.tsx uses 100dvh native viewport height and no-print shell');
 
 console.log('✓ Test 20 Passed: PDF export, Slash Commands (/), and mobile native smoothness verified.');
+
+// 21. Test Contextual Tag Color Engine, Desktop & Mobile Tag UX, Redesigned Mobile Dock, and Empty Trash
+console.log('Test 21: Contextual Tag Colors, Desktop/Mobile Tag UX, Mobile Dock & Empty Trash');
+
+assert.ok(TAG_PALETTES.length >= 12, 'Tag palette should expose at least 12 distinct hues');
+
+// Sibling tags on a single note must receive unique palette IDs
+const noteTagsStyled = getNoteTagStyles(
+  ['welcome', 'guide', 'alpha', 'beta', 'gamma'],
+  { title: 'Engineering Sprint Notes', plainText: 'Code review and roadmap planning' }
+);
+const assignedPaletteIds = noteTagsStyled.map((item) => item.style.id);
+assert.strictEqual(
+  new Set(assignedPaletteIds).size,
+  assignedPaletteIds.length,
+  'Sibling tags on the same note must have distinct contextual colors'
+);
+
+// Context influences custom tags without falling back to repetitive 3 colors
+const devContextStyle = getContextualTagStyle('phase-two', {
+  title: 'API Architecture',
+  plainText: 'Backend dev engineering code deployment',
+});
+const travelContextStyle = getContextualTagStyle('phase-two', {
+  title: 'Kyoto Vacation',
+  plainText: 'Flight itinerary hotel explore map',
+});
+assert.notStrictEqual(
+  devContextStyle.id,
+  travelContextStyle.id,
+  'Custom tags adapt color to note domain context'
+);
+
+const workspaceStyleMap = buildTagStyleMap(
+  [
+    { isDeleted: false, title: 'Calm', plainText: 'Breath and meditation', tags: ['welcome', 'guide'] },
+    { isDeleted: false, title: 'Trip', plainText: 'Flight & hotel plan', tags: ['travel', 'bucketlist'] },
+  ],
+  ['welcome', 'guide', 'travel', 'bucketlist']
+);
+assert.strictEqual(
+  new Set(Object.values(workspaceStyleMap).map((s) => s.id)).size,
+  4,
+  'Workspace tag pills should disperse across distinct contextual colors'
+);
+
+// Verify Desktop Sidebar tag pill fix & Empty Trash bar
+const sidebarV21Source = fs.readFileSync(path.resolve('./src/components/sidebar/Sidebar.tsx'), 'utf8');
+assert.ok(!sidebarV21Source.includes('rounded-r-none'), 'Sidebar tags no longer use clipped split buttons');
+assert.ok(sidebarV21Source.includes('tagStyleMap'), 'Sidebar uses contextual tagStyleMap');
+assert.ok(sidebarV21Source.includes('Empty Trash') && sidebarV21Source.includes('onEmptyTrash'), 'Sidebar renders single-click Empty Trash button when viewing Trash');
+
+const noteListItemV21Source = fs.readFileSync(path.resolve('./src/components/sidebar/NoteListItem.tsx'), 'utf8');
+assert.ok(noteListItemV21Source.includes('getNoteTagStyles'), 'Desktop NoteListItem renders contextual colored tag pills');
+
+const editorV21Source = fs.readFileSync(path.resolve('./src/components/editor/Editor.tsx'), 'utf8');
+assert.ok(editorV21Source.includes('<NoteTagBar'), 'Editor integrates inline NoteTagBar for desktop & mobile');
+
+const mobileHomeV21Source = fs.readFileSync(path.resolve('./src/components/mobile/MobileHomeScreen.tsx'), 'utf8');
+assert.ok(mobileHomeV21Source.includes('getNoteTagStyles'), 'MobileHomeScreen renders multi-tag contextual colors per note');
+assert.ok(mobileHomeV21Source.includes('Empty Trash') && mobileHomeV21Source.includes('onEmptyTrash'), 'MobileHomeScreen provides single-button Empty Trash in Trash view');
+
+const mobileDockV21Source = fs.readFileSync(path.resolve('./src/components/editor/MobileToolbar.tsx'), 'utf8');
+assert.ok(mobileDockV21Source.includes('rounded-[24px]') && mobileDockV21Source.includes('backdrop-blur-2xl'), 'MobileToolbar uses upgraded frosted capsule glass dock');
+
+console.log('✓ Test 21 Passed: Contextual tag colors, improved desktop/mobile tag UX, glass mobile dock, and Empty Trash verified.');
 
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

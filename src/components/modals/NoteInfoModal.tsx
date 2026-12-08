@@ -1,15 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { X, Calendar, Clock, BookOpen, Tag as TagIcon, Plus } from 'lucide-react';
-import { Note } from '@/types/note';
+import { Note, ThemeId } from '@/types/note';
 import { calculateNoteStats } from '@/lib/stats';
+import { getContextualTagStyle, getNoteTagStyles, normalizeTag } from '@/lib/tag-colors';
 
 interface NoteInfoModalProps {
   note: Note | null;
   isOpen: boolean;
   onClose: () => void;
   onUpdateTags?: (tags: string[]) => void;
+  currentTheme?: ThemeId;
+  allTags?: string[];
 }
 
 export default function NoteInfoModal({
@@ -17,8 +20,26 @@ export default function NoteInfoModal({
   isOpen,
   onClose,
   onUpdateTags,
+  currentTheme = 'paper',
+  allTags = [],
 }: NoteInfoModalProps) {
   const [newTagInput, setNewTagInput] = useState('');
+  const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(currentTheme);
+
+  const styledTags = useMemo(() => {
+    if (!note) return [];
+    return getNoteTagStyles(note.tags, {
+      title: note.title,
+      plainText: note.plainText,
+      tags: note.tags,
+    });
+  }, [note]);
+
+  const suggestedTags = useMemo(() => {
+    if (!note) return [];
+    const currentSet = new Set((note.tags || []).map(normalizeTag));
+    return allTags.map(normalizeTag).filter((t) => t && !currentSet.has(t)).slice(0, 8);
+  }, [note, allTags]);
 
   if (!isOpen || !note) return null;
 
@@ -62,7 +83,7 @@ export default function NoteInfoModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150"
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-2xl p-5 text-[var(--text-main)] transition-all"
+        className="no-print w-full max-w-sm rounded-3xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-2xl p-5 text-[var(--text-main)] transition-all animate-ios-pinch-pop"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -148,28 +169,74 @@ export default function NoteInfoModal({
             <span>Tags</span>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 mb-2.5">
-            {(!note.tags || note.tags.length === 0) && (
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            {styledTags.length === 0 && (
               <span className="text-[11px] text-[var(--text-faint)] italic">
-                No tags added
+                No tags added yet
               </span>
             )}
-            {(note.tags || []).map((t) => (
+            {styledTags.map(({ tag, style }) => (
               <span
-                key={t}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-[var(--accent-subtle)] text-[var(--accent-main)] font-medium"
+                key={tag}
+                style={{
+                  backgroundColor: isDarkTheme ? style.darkBg : style.bg,
+                  color: isDarkTheme ? style.darkText : style.text,
+                  borderColor: isDarkTheme ? style.darkBorder : style.border,
+                }}
+                className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full text-[11px] border font-semibold transition-all"
               >
-                #{t}
+                <span
+                  style={{ backgroundColor: isDarkTheme ? style.darkStripe : style.stripe }}
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                />
+                <span>#{tag}</span>
                 <button
                   type="button"
-                  onClick={() => handleRemoveTag(t)}
-                  className="hover:opacity-75 ml-0.5"
+                  onClick={() => handleRemoveTag(tag)}
+                  aria-label={`Remove tag #${tag}`}
+                  className="w-4 h-4 rounded-full hover:bg-black/10 dark:hover:bg-white/15 flex items-center justify-center transition-colors"
                 >
-                  ×
+                  <X className="w-2.5 h-2.5" />
                 </button>
               </span>
             ))}
           </div>
+
+          {suggestedTags.length > 0 && (
+            <div className="mb-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)] mb-1.5">
+                Quick add
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {suggestedTags.map((tag) => {
+                  const style = getContextualTagStyle(tag, {
+                    title: note.title,
+                    plainText: note.plainText,
+                    tags: note.tags,
+                  });
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        const existing = note.tags || [];
+                        if (!existing.map(normalizeTag).includes(tag)) {
+                          onUpdateTags?.([...existing, tag]);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-dashed border-[var(--border-strong)] bg-[var(--bg-app)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--accent-main)] transition-colors active:scale-95"
+                    >
+                      <span
+                        style={{ backgroundColor: isDarkTheme ? style.darkStripe : style.stripe }}
+                        className="w-1.5 h-1.5 rounded-full shrink-0"
+                      />
+                      <span>+{tag}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Add Tag Form */}
           <form onSubmit={handleAddTag} className="flex gap-1.5">

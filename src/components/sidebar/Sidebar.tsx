@@ -20,9 +20,11 @@ import {
   PanelLeftClose,
   Check,
   Pin,
+  X,
 } from 'lucide-react';
 import { Note, NoteFilter, ThemeId } from '@/types/note';
 import NoteListItem from './NoteListItem';
+import { buildTagStyleMap, normalizeTag } from '@/lib/tag-colors';
 
 interface SidebarProps {
   notes: Note[];
@@ -42,6 +44,7 @@ interface SidebarProps {
   onOpenSettings: () => void;
   onOpenCommandPalette: () => void;
   onToggleCollapse?: () => void;
+  onEmptyTrash?: () => void;
 }
 
 export default function Sidebar({
@@ -62,8 +65,10 @@ export default function Sidebar({
   onOpenSettings,
   onOpenCommandPalette,
   onToggleCollapse,
+  onEmptyTrash,
 }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [tagFilterQuery, setTagFilterQuery] = useState('');
   const [internalSelectedTag, setInternalSelectedTag] = useState<string | null>(null);
   const selectedTag = propSelectedTag !== undefined ? propSelectedTag : internalSelectedTag;
   const setSelectedTag = (tag: string | null) => {
@@ -74,6 +79,7 @@ export default function Sidebar({
     }
   };
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(currentTheme);
 
   // Extract all distinct tags from non-deleted notes
   const availableTags = useMemo(() => {
@@ -82,12 +88,40 @@ export default function Sidebar({
       .filter((n) => !n.isDeleted && n.tags && Array.isArray(n.tags))
       .forEach((n) => {
         n.tags.forEach((t) => {
-          const clean = t.replace(/^#/, '').trim().toLowerCase();
+          const clean = normalizeTag(t);
           if (clean) set.add(clean);
         });
       });
     return Array.from(set).sort();
   }, [notes]);
+
+  const tagStyleMap = useMemo(
+    () => buildTagStyleMap(notes, availableTags),
+    [notes, availableTags]
+  );
+
+  const tagCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    notes
+      .filter((n) => !n.isDeleted && Array.isArray(n.tags))
+      .forEach((n) => {
+        const seen = new Set<string>();
+        n.tags.forEach((t) => {
+          const clean = normalizeTag(t);
+          if (clean && !seen.has(clean)) {
+            seen.add(clean);
+            counts[clean] = (counts[clean] || 0) + 1;
+          }
+        });
+      });
+    return counts;
+  }, [notes]);
+
+  const visibleTags = useMemo(() => {
+    const q = tagFilterQuery.trim().toLowerCase().replace(/^#/, '');
+    if (!q) return availableTags;
+    return availableTags.filter((t) => t.includes(q));
+  }, [availableTags, tagFilterQuery]);
 
   // Counts
   const activeCount = useMemo(
@@ -345,40 +379,147 @@ export default function Sidebar({
         </button>
       </div>
 
-      {/* Tags section if tags exist */}
+      {/* Refined Contextual Tags Cloud */}
       {availableTags.length > 0 && (
-        <div className="px-3 py-2 border-b border-[var(--border-subtle)]">
-          <span className="text-[10px] font-semibold tracking-wider text-[var(--text-faint)] uppercase px-2 mb-1 block">
-            Tags
-          </span>
-          <div className="flex flex-wrap gap-1 px-1">
-            {availableTags.map((tag) => (
-              <div key={tag} className="inline-flex items-center">
-                <button
-                  onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                  className={`text-[11px] px-2 py-0.5 rounded-md transition-colors ${
-                    selectedTag === tag
-                      ? 'bg-[var(--accent-main)] text-[var(--accent-contrast)] font-medium rounded-r-none'
-                      : 'bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-subtle)]'
+        <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-bold tracking-wider text-[var(--text-faint)] uppercase">
+                Tags
+              </span>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-[var(--border-subtle)]/70 text-[var(--text-muted)]">
+                {availableTags.length}
+              </span>
+            </div>
+
+            {selectedTag && (
+              <button
+                type="button"
+                onClick={() => setSelectedTag(null)}
+                className="text-[10px] font-semibold text-[var(--accent-main)] hover:underline flex items-center gap-0.5 transition-opacity"
+              >
+                <X className="w-2.5 h-2.5" />
+                <span>Clear</span>
+              </button>
+            )}
+          </div>
+
+          {availableTags.length > 6 && (
+            <div className="px-1">
+              <input
+                type="text"
+                value={tagFilterQuery}
+                onChange={(e) => setTagFilterQuery(e.target.value)}
+                placeholder="Filter tags..."
+                className="w-full h-7 px-2.5 rounded-lg text-[11px] bg-[var(--bg-card)]/70 border border-[var(--border-subtle)] text-[var(--text-main)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent-main)] transition-colors"
+              />
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-1.5 px-1 max-h-28 overflow-y-auto">
+            {visibleTags.map((tag) => {
+              const style = tagStyleMap[tag];
+              const isSelected = selectedTag === tag;
+              const stripeColor = style
+                ? isDarkTheme
+                  ? style.darkStripe
+                  : style.stripe
+                : 'var(--accent-main)';
+              const pillBg = style
+                ? isDarkTheme
+                  ? style.darkBg
+                  : style.bg
+                : 'var(--bg-card)';
+              const pillText = style
+                ? isDarkTheme
+                  ? style.darkText
+                  : style.text
+                : 'var(--text-main)';
+              const pillBorder = style
+                ? isDarkTheme
+                  ? style.darkBorder
+                  : style.border
+                : 'var(--border-subtle)';
+
+              return (
+                <div
+                  key={tag}
+                  style={{
+                    backgroundColor: pillBg,
+                    color: pillText,
+                    borderColor: isSelected ? stripeColor : pillBorder,
+                    boxShadow: isSelected ? `0 0 0 1px ${stripeColor}` : undefined,
+                  }}
+                  className={`group/tag inline-flex items-center h-7 pl-2.5 pr-1.5 gap-1.5 rounded-full border text-[11px] font-semibold transition-all duration-150 ${
+                    isSelected ? 'shadow-xs scale-[1.02]' : 'opacity-90 hover:opacity-100'
                   }`}
                 >
-                  #{tag}
-                </button>
-                {selectedTag === tag && onDeleteTag && (
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteTag(tag);
-                    }}
-                    title={`Delete tag #${tag} from all notes`}
-                    className="bg-[var(--accent-main)] text-[var(--accent-contrast)] hover:bg-[var(--danger-main)] px-1 py-0.5 rounded-r-md transition-colors text-[10px]"
+                    type="button"
+                    onClick={() => setSelectedTag(isSelected ? null : tag)}
+                    className="inline-flex items-center gap-1.5 cursor-pointer leading-none py-0.5"
                   >
-                    <Trash2 className="w-2.5 h-2.5" />
+                    <span
+                      style={{ backgroundColor: stripeColor }}
+                      className="w-2 h-2 rounded-full shrink-0"
+                    />
+                    <span>#{tag}</span>
+                    <span
+                      style={{
+                        backgroundColor: isDarkTheme
+                          ? 'rgba(255,255,255,0.12)'
+                          : 'rgba(0,0,0,0.06)',
+                      }}
+                      className="px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none"
+                    >
+                      {tagCounts[tag] || 0}
+                    </span>
                   </button>
-                )}
-              </div>
-            ))}
+
+                  {onDeleteTag && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteTag(tag);
+                      }}
+                      title={`Delete tag #${tag} from all notes`}
+                      aria-label={`Delete tag #${tag}`}
+                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all hover:bg-[var(--danger-main)] hover:text-white ${
+                        isSelected
+                          ? 'opacity-90'
+                          : 'opacity-45 group-hover/tag:opacity-100'
+                      }`}
+                    >
+                      <X className="w-2.5 h-2.5 stroke-[2.5]" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
+        </div>
+      )}
+
+      {/* Trash Action Bar on Desktop when viewing Trash */}
+      {currentFilter === 'trash' && trashCount > 0 && onEmptyTrash && (
+        <div className="mx-3 mt-2.5 px-3 py-2.5 rounded-2xl bg-[var(--danger-subtle)]/70 border border-[var(--danger-main)]/20 flex items-center justify-between gap-2 animate-in fade-in duration-150">
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-[var(--danger-main)] leading-tight">
+              {trashCount} {trashCount === 1 ? 'note' : 'notes'} in Trash
+            </div>
+            <div className="text-[10px] text-[var(--text-muted)] truncate">
+              Clear all permanently
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onEmptyTrash}
+            className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[var(--danger-main)] text-white text-[11px] font-semibold shadow-xs hover:opacity-90 active:scale-95 transition-all flex items-center gap-1"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Empty Trash</span>
+          </button>
         </div>
       )}
 
@@ -423,6 +564,7 @@ export default function Sidebar({
                         key={note.id}
                         note={note}
                         isActive={note.id === activeNoteId}
+                        currentTheme={currentTheme}
                         onSelect={() => onSelectNote(note.id)}
                         onToggleFavorite={(e) => {
                           e.stopPropagation();
@@ -450,6 +592,7 @@ export default function Sidebar({
                     key={note.id}
                     note={note}
                     isActive={note.id === activeNoteId}
+                    currentTheme={currentTheme}
                     onSelect={() => onSelectNote(note.id)}
                     onToggleFavorite={(e) => {
                       e.stopPropagation();

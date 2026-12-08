@@ -55,6 +55,7 @@ export default function WritelyApp() {
 
   // Modals state
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [trashFeedback, setTrashFeedback] = useState<string | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -298,7 +299,10 @@ export default function WritelyApp() {
 
   // Empty trash
   const handleEmptyTrash = useCallback(async () => {
-    const trashed = notes.filter((n) => n.isDeleted);
+    const allNotes = await db.notes.toArray();
+    const trashed = allNotes.filter((n) => n.isDeleted);
+    if (trashed.length === 0) return;
+
     await Promise.all(
       trashed.map(async (n) => {
         await db.notes.delete(n.id);
@@ -308,7 +312,22 @@ export default function WritelyApp() {
     const updated = await reloadNotes();
     const nextActive = updated.find((n) => !n.isDeleted);
     setActiveNoteId(nextActive ? nextActive.id : null);
-  }, [notes, reloadNotes]);
+    if (isMobile) {
+      setMobileView('home');
+    }
+    setTrashFeedback(`Trash emptied (${trashed.length} ${trashed.length === 1 ? 'note' : 'notes'} cleared)`);
+    setTimeout(() => setTrashFeedback(null), 2800);
+  }, [reloadNotes, isMobile]);
+
+  const handleRequestEmptyTrash = useCallback(() => {
+    const count = notes.filter((n) => n.isDeleted).length;
+    if (count === 0) return;
+    setDeleteModalConfig({
+      isOpen: true,
+      mode: 'emptyTrash',
+      count,
+    });
+  }, [notes]);
 
   // Delete or permanently delete note from card popup / list action
   const handleDeleteNoteFromList = useCallback(
@@ -455,8 +474,20 @@ export default function WritelyApp() {
     );
   }
 
-  // Active trash count
+  // Active trash count & unique workspace tags
   const trashCount = notes.filter((n) => n.isDeleted).length;
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    notes
+      .filter((n) => !n.isDeleted && Array.isArray(n.tags))
+      .forEach((n) => {
+        n.tags.forEach((t) => {
+          const clean = t.replace(/^#/, '').trim().toLowerCase();
+          if (clean) set.add(clean);
+        });
+      });
+    return Array.from(set).sort();
+  }, [notes]);
   const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(theme);
 
   return (
@@ -491,6 +522,7 @@ export default function WritelyApp() {
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
             onOpenStats={() => setIsInfoOpen(true)}
             onOpenEditor={() => setMobileView('editor')}
+            onEmptyTrash={handleRequestEmptyTrash}
           />
         </div>
       )}
@@ -523,6 +555,7 @@ export default function WritelyApp() {
             onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
             onToggleCollapse={handleToggleSidebar}
+            onEmptyTrash={handleRequestEmptyTrash}
           />
         </div>
       )}
@@ -639,6 +672,8 @@ export default function WritelyApp() {
                 isFormattingOpen={isFormattingOpen}
                 onCloseFormatting={() => setIsFormattingOpen(false)}
                 onOpenFormatting={() => setIsFormattingOpen(true)}
+                allTags={allTags}
+                currentTheme={theme}
               />
             </>
           ) : (
@@ -694,6 +729,7 @@ export default function WritelyApp() {
         onTogglePinNote={() => activeNote && !activeNote.isDeleted && handleTogglePin(activeNote.id)}
         onToggleArchiveNote={() => activeNote && handleToggleArchive(activeNote.id)}
         onToggleFormatting={() => setIsFormattingOpen((prev) => !prev)}
+        onEmptyTrash={handleRequestEmptyTrash}
       />
 
       {/* Export Modal */}
@@ -709,6 +745,8 @@ export default function WritelyApp() {
         isOpen={isInfoOpen}
         onClose={() => setIsInfoOpen(false)}
         onUpdateTags={(tags) => handleSaveNote({ tags })}
+        currentTheme={theme}
+        allTags={allTags}
       />
 
       {/* Delete / Trash Confirmation Modal */}
@@ -744,6 +782,17 @@ export default function WritelyApp() {
         onChangeFontSize={handleChangeFontSize}
         onRefreshNotes={reloadNotes}
       />
+
+      {/* Smooth Toast Confirmation */}
+      {trashFeedback && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--bg-dialog)]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-xl text-xs font-semibold text-[var(--text-main)] flex items-center gap-2 animate-ios-pinch-pop"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+          <span>{trashFeedback}</span>
+        </div>
+      )}
     </div>
   );
 }

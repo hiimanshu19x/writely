@@ -11,7 +11,7 @@ import Color from '@tiptap/extension-color';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
 
-import { Note } from '@/types/note';
+import { Note, ThemeId } from '@/types/note';
 import { extractPlainText } from '@/lib/db';
 import { saveMediaAttachment } from '@/lib/media-utils';
 import {
@@ -24,6 +24,7 @@ import FormattingSidebar from './FormattingSidebar';
 import MobileToolbar from './MobileToolbar';
 import LinkBubbleCard from './LinkBubbleCard';
 import SlashCommandMenu from './SlashCommandMenu';
+import NoteTagBar from './NoteTagBar';
 
 interface EditorProps {
   note: Note;
@@ -32,6 +33,8 @@ interface EditorProps {
   isFormattingOpen: boolean;
   onCloseFormatting: () => void;
   onOpenFormatting?: () => void;
+  allTags?: string[];
+  currentTheme?: ThemeId;
 }
 
 export default function Editor({
@@ -41,6 +44,8 @@ export default function Editor({
   isFormattingOpen,
   onCloseFormatting,
   onOpenFormatting,
+  allTags = [],
+  currentTheme = 'paper',
 }: EditorProps) {
   // Local state for title to ensure instant, zero-latency typing
   const [localTitle, setLocalTitle] = useState(note.title || '');
@@ -574,8 +579,24 @@ export default function Editor({
             onBlur={handleTitleBlur}
             onKeyDown={handleTitleKeyDown}
             placeholder="Untitled"
-            className="editor-title w-full font-bold tracking-tight bg-transparent border-none outline-none resize-none overflow-hidden text-[var(--text-main)] placeholder:text-[var(--text-faint)] mb-4 md:mb-6 transition-colors leading-tight"
+            className="editor-title w-full font-bold tracking-tight bg-transparent border-none outline-none resize-none overflow-hidden text-[var(--text-main)] placeholder:text-[var(--text-faint)] mb-2.5 md:mb-3 transition-colors leading-tight"
             style={{ fontFamily: 'inherit', fontSize: 'var(--reading-title-size)' }}
+          />
+
+          {/* Inline Contextual Note Tags Bar */}
+          <NoteTagBar
+            tags={note.tags || []}
+            noteTitle={localTitle}
+            notePlainText={note.plainText}
+            allTags={allTags}
+            currentTheme={currentTheme}
+            disabled={Boolean(note.isDeleted)}
+            onUpdateTags={(nextTags) => {
+              onSaveNote({
+                tags: nextTags,
+                updatedAt: Date.now(),
+              });
+            }}
           />
 
           {/* Tiptap Rich Text Content Area */}

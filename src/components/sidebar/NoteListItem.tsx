@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Star, Pin } from 'lucide-react';
-import { Note } from '@/types/note';
+import { Note, ThemeId } from '@/types/note';
+import { getNoteTagStyles } from '@/lib/tag-colors';
 
 interface NoteListItemProps {
   note: Note;
@@ -10,6 +11,7 @@ interface NoteListItemProps {
   onSelect: () => void;
   onToggleFavorite: (e: React.MouseEvent) => void;
   onTogglePin?: (e: React.MouseEvent) => void;
+  currentTheme?: ThemeId;
 }
 
 export default function NoteListItem({
@@ -18,7 +20,19 @@ export default function NoteListItem({
   onSelect,
   onToggleFavorite,
   onTogglePin,
+  currentTheme = 'paper',
 }: NoteListItemProps) {
+  const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(currentTheme);
+
+  const styledTags = useMemo(
+    () =>
+      getNoteTagStyles(note.tags, {
+        title: note.title,
+        plainText: note.plainText,
+        tags: note.tags,
+      }),
+    [note.tags, note.title, note.plainText]
+  );
   // Format timestamp
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -122,13 +136,29 @@ export default function NoteListItem({
       <div className="flex items-center justify-between text-[10px] text-[var(--text-faint)] pt-0.5">
         <span className="font-mono">{formatDate(note.updatedAt || note.createdAt)}</span>
 
-        {note.tags && note.tags.length > 0 && (
-          <div className="flex items-center gap-1">
-            <span className="px-1.5 py-0.2 rounded-md bg-[var(--border-subtle)] text-[var(--text-muted)] font-medium">
-              #{note.tags[0]}
-            </span>
-            {note.tags.length > 1 && (
-              <span className="text-[9px] font-mono">+{note.tags.length - 1}</span>
+        {styledTags.length > 0 && (
+          <div className="flex items-center gap-1 min-w-0">
+            {styledTags.slice(0, 2).map(({ tag, style }) => (
+              <span
+                key={tag}
+                style={{
+                  backgroundColor: isDarkTheme ? style.darkBg : style.bg,
+                  color: isDarkTheme ? style.darkText : style.text,
+                  borderColor: isDarkTheme ? style.darkBorder : style.border,
+                }}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border font-semibold text-[10px] leading-none"
+              >
+                <span
+                  style={{ backgroundColor: isDarkTheme ? style.darkStripe : style.stripe }}
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                />
+                <span className="truncate max-w-[68px]">#{tag}</span>
+              </span>
+            ))}
+            {styledTags.length > 2 && (
+              <span className="text-[9px] font-mono text-[var(--text-faint)] pl-0.5">
+                +{styledTags.length - 2}
+              </span>
             )}
           </div>
         )}

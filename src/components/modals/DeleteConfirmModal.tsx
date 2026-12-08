@@ -32,7 +32,9 @@ export default function DeleteConfirmModal({
     confirmButtonText = 'Delete Forever';
   } else if (mode === 'emptyTrash') {
     title = 'Empty Trash?';
-    description = `Are you sure you want to permanently delete all ${count ?? ''} notes in Trash? This cannot be undone.`;
+    description = `Are you sure you want to permanently delete all ${count ?? ''} trashed ${
+      count === 1 ? 'note' : 'notes'
+    } and their local attachments? This action cannot be undone.`;
     confirmButtonText = 'Empty Trash';
   } else if (mode === 'deleteTag') {
     const tagName = (noteTitle || '').replace(/^#/, '');
@@ -45,10 +47,11 @@ export default function DeleteConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-2xl p-5 text-[var(--text-main)] transition-all"
+        className="w-full max-w-sm rounded-3xl bg-[var(--bg-dialog)] border border-[var(--border-strong)] shadow-2xl p-5 text-[var(--text-main)] transition-all animate-ios-pinch-pop"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 mb-3">

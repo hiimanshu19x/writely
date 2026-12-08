@@ -152,7 +152,7 @@ export default function NoteListItem({
                   style={{ backgroundColor: isDarkTheme ? style.darkStripe : style.stripe }}
                   className="w-1.5 h-1.5 rounded-full shrink-0"
                 />
-                <span className="truncate max-w-[68px]">#{tag}</span>
+                <span className="truncate max-w-[112px]">#{tag}</span>
               </span>
             ))}
             {styledTags.length > 2 && (

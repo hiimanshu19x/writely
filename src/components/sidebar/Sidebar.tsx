@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Plus,
   Search,
@@ -21,6 +22,7 @@ import {
   Check,
   Pin,
   X,
+  ArrowRight,
 } from 'lucide-react';
 import { Note, NoteFilter, ThemeId } from '@/types/note';
 import NoteListItem from './NoteListItem';
@@ -80,6 +82,7 @@ export default function Sidebar({
     }
   };
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [isTagsModalOpen, setIsTagsModalOpen] = useState(false);
   const isDarkTheme = ['dark', 'oled', 'midnight', 'nordic'].includes(currentTheme);
 
   // Extract all distinct tags from non-deleted notes
@@ -382,7 +385,7 @@ export default function Sidebar({
         </button>
       </div>
 
-      {/* Refined Contextual Tags Cloud */}
+      {/* Sleek Horizontal Tags Strip + "See all ->" Desktop Explorer (Matches Mobile UX) */}
       {availableTags.length > 0 && (
         <div className="px-3 py-2.5 border-b border-[var(--border-subtle)] space-y-2">
           <div className="flex items-center justify-between px-1">
@@ -395,32 +398,40 @@ export default function Sidebar({
               </span>
             </div>
 
-            {selectedTag && (
+            <div className="flex items-center gap-2">
+              {selectedTag && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTag(null)}
+                  className="text-[10px] font-semibold text-[var(--danger-main)] hover:opacity-80 flex items-center gap-0.5 transition-opacity"
+                >
+                  <X className="w-2.5 h-2.5" />
+                  <span>Clear</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => setSelectedTag(null)}
-                className="text-[10px] font-semibold text-[var(--accent-main)] hover:underline flex items-center gap-0.5 transition-opacity"
+                onClick={() => setIsTagsModalOpen(true)}
+                className="text-[11px] font-semibold text-[var(--accent-main)] hover:text-[var(--accent-hover)] flex items-center gap-1 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-card)] transition-all active:scale-95"
               >
-                <X className="w-2.5 h-2.5" />
-                <span>Clear</span>
+                <span>See all</span>
+                <ArrowRight className="w-3 h-3" />
               </button>
-            )}
+            </div>
           </div>
 
-          {availableTags.length > 6 && (
-            <div className="px-1">
-              <input
-                type="text"
-                value={tagFilterQuery}
-                onChange={(e) => setTagFilterQuery(e.target.value)}
-                placeholder="Filter tags..."
-                className="w-full h-7 px-2.5 rounded-lg text-[11px] bg-[var(--bg-card)]/70 border border-[var(--border-subtle)] text-[var(--text-main)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent-main)] transition-colors"
-              />
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-1.5 px-1 max-h-28 overflow-y-auto">
-            {visibleTags.map((tag) => {
+          {/* Smooth 1-Row No-Scrollbar Tag Strip (Zero Vertical Clipping) */}
+          <div
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.currentTarget.scrollLeft += e.deltaY;
+              }
+            }}
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-1 py-0.5"
+          >
+            {availableTags.map((tag) => {
               const style = tagStyleMap[tag];
               const isSelected = selectedTag === tag;
               const stripeColor = style
@@ -445,62 +456,68 @@ export default function Sidebar({
                 : 'var(--border-subtle)';
 
               return (
-                <div
+                <button
                   key={tag}
+                  type="button"
+                  onClick={() => setSelectedTag(isSelected ? null : tag)}
+                  title={`#${tag} (${tagCounts[tag] || 0} notes)`}
                   style={{
                     backgroundColor: pillBg,
                     color: pillText,
-                    borderColor: isSelected ? stripeColor : pillBorder,
-                    boxShadow: isSelected ? `0 0 0 1px ${stripeColor}` : undefined,
+                    border: isSelected ? `2px solid ${stripeColor}` : `1.5px solid ${pillBorder}`,
                   }}
-                  className={`group/tag inline-flex items-center h-7 pl-2.5 pr-1.5 gap-1.5 rounded-full border text-[11px] font-semibold transition-all duration-150 ${
-                    isSelected ? 'shadow-xs scale-[1.02]' : 'opacity-90 hover:opacity-100'
+                  className={`h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-all duration-150 active:scale-95 ${
+                    isSelected ? 'shadow-xs scale-[1.02]' : 'opacity-95 hover:opacity-100'
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTag(isSelected ? null : tag)}
-                    className="inline-flex items-center gap-1.5 cursor-pointer leading-none py-0.5"
-                  >
-                    <span
-                      style={{ backgroundColor: stripeColor }}
-                      className="w-2 h-2 rounded-full shrink-0"
-                    />
-                    <span>#{tag}</span>
-                    <span
-                      style={{
-                        backgroundColor: isDarkTheme
-                          ? 'rgba(255,255,255,0.12)'
-                          : 'rgba(0,0,0,0.06)',
-                      }}
-                      className="px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none"
-                    >
-                      {tagCounts[tag] || 0}
-                    </span>
-                  </button>
-
-                  {onDeleteTag && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteTag(tag);
-                      }}
-                      title={`Delete tag #${tag} from all notes`}
-                      aria-label={`Delete tag #${tag}`}
-                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all hover:bg-[var(--danger-main)] hover:text-white ${
-                        isSelected
-                          ? 'opacity-90'
-                          : 'opacity-45 group-hover/tag:opacity-100'
-                      }`}
-                    >
-                      <X className="w-2.5 h-2.5 stroke-[2.5]" />
-                    </button>
-                  )}
-                </div>
+                  <span
+                    style={{ backgroundColor: stripeColor }}
+                    className="w-2 h-2 rounded-full shrink-0"
+                  />
+                  <span>#{tag}</span>
+                </button>
               );
             })}
           </div>
+
+          {/* Active Selected Tag Banner with Count & Direct Delete Tag Option */}
+          {selectedTag && (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[11px]">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  style={{
+                    backgroundColor: tagStyleMap[selectedTag]
+                      ? isDarkTheme
+                        ? tagStyleMap[selectedTag].darkStripe
+                        : tagStyleMap[selectedTag].stripe
+                      : 'var(--accent-main)',
+                  }}
+                  className="w-2 h-2 rounded-full shrink-0"
+                />
+                <span className="font-semibold text-[var(--text-main)] truncate">
+                  #{selectedTag.replace(/^#/, '')}
+                </span>
+                <span className="text-[10px] text-[var(--text-muted)] shrink-0">
+                  ({filteredNotes.length})
+                </span>
+              </div>
+
+              {onDeleteTag && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteTag(selectedTag);
+                  }}
+                  title={`Delete tag #${selectedTag} from all notes`}
+                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--danger-subtle)] text-[var(--danger-main)] hover:opacity-90 text-[10px] font-semibold transition-opacity"
+                >
+                  <Trash2 className="w-2.5 h-2.5" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -679,6 +696,189 @@ export default function Sidebar({
           <Settings className="w-4 h-4 transition-transform duration-300 group-hover:rotate-45" />
         </button>
       </div>
+
+      {/* Desktop Frosted Glass "All Tags" Explorer Modal */}
+      {isTagsModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="All Tags Explorer"
+            onClick={() => setIsTagsModalOpen(false)}
+            className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 dark:bg-black/70 backdrop-blur-xl animate-in fade-in duration-150"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg max-h-[80vh] rounded-3xl bg-[var(--bg-card)] border border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden animate-ios-pinch-pop"
+            >
+              {/* Modal Header & Search */}
+              <div className="px-6 pt-5 pb-4 border-b border-[var(--border-subtle)] space-y-3.5 shrink-0">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="text-xl font-bold tracking-tight text-[var(--text-main)]">
+                      Tags
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--bg-app)] border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                      {availableTags.length}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {selectedTag && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTag(null);
+                          setIsTagsModalOpen(false);
+                        }}
+                        className="text-xs font-semibold text-[var(--danger-main)] hover:opacity-80 px-2 py-1"
+                      >
+                        Clear filter
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setIsTagsModalOpen(false)}
+                      className="w-8 h-8 rounded-full bg-[var(--bg-card-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center transition-colors"
+                      aria-label="Close tags modal"
+                    >
+                      <X className="w-4 h-4 stroke-[2.2]" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="w-full h-10 rounded-xl bg-[var(--bg-app)] border border-[var(--border-subtle)] px-3.5 flex items-center gap-2.5 focus-within:ring-2 focus-within:ring-[var(--accent-main)]/20 focus-within:border-[var(--accent-main)] transition-all">
+                  <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={tagFilterQuery}
+                    onChange={(e) => setTagFilterQuery(e.target.value)}
+                    placeholder="Search tags..."
+                    className="w-full bg-transparent text-xs text-[var(--text-main)] placeholder:text-[var(--text-muted)] outline-none"
+                  />
+                  {tagFilterQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setTagFilterQuery('')}
+                      className="p-1 rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)]"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Spacious Breathable Tag Cloud */}
+              <div className="flex-1 overflow-y-auto p-6">
+                <div className="flex flex-wrap gap-2.5">
+                  {visibleTags.map((tag) => {
+                    const style = tagStyleMap[tag];
+                    const isSelected = selectedTag === tag;
+                    const count = tagCounts[tag] || 0;
+                    const stripeColor = style
+                      ? isDarkTheme
+                        ? style.darkStripe
+                        : style.stripe
+                      : 'var(--accent-main)';
+                    const pillBg = style
+                      ? isDarkTheme
+                        ? style.darkBg
+                        : style.bg
+                      : 'var(--bg-card)';
+                    const pillText = style
+                      ? isDarkTheme
+                        ? style.darkText
+                        : style.text
+                      : 'var(--text-main)';
+                    const pillBorder = style
+                      ? isDarkTheme
+                        ? style.darkBorder
+                        : style.border
+                      : 'var(--border-subtle)';
+
+                    return (
+                      <div
+                        key={tag}
+                        style={{
+                          backgroundColor: pillBg,
+                          border: isSelected ? `2px solid ${stripeColor}` : `1.5px solid ${pillBorder}`,
+                        }}
+                        className={`h-10 pl-3.5 pr-2 rounded-full flex items-center gap-1.5 text-xs font-semibold transition-all duration-150 shadow-xs ${
+                          isSelected ? 'shadow-md ring-2 ring-[var(--accent-main)]/25' : 'opacity-95 hover:opacity-100'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTag(isSelected ? null : tag);
+                            setIsTagsModalOpen(false);
+                          }}
+                          style={{ color: pillText }}
+                          className="flex items-center gap-2 font-semibold text-xs py-1 cursor-pointer active:scale-95 transition-transform"
+                        >
+                          <span
+                            style={{ backgroundColor: stripeColor }}
+                            className="w-2 h-2 rounded-full shrink-0"
+                          />
+                          <span>#{tag}</span>
+                          <span
+                            style={{
+                              backgroundColor: isDarkTheme
+                                ? 'rgba(255,255,255,0.12)'
+                                : 'rgba(0,0,0,0.06)',
+                              color: pillText,
+                            }}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                          >
+                            {count}
+                          </span>
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                        </button>
+
+                        {onDeleteTag && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteTag(tag);
+                            }}
+                            title={`Delete tag #${tag} from all notes`}
+                            aria-label={`Delete tag #${tag}`}
+                            className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--danger-main)] hover:bg-[var(--danger-subtle)] transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3 stroke-[2.2]" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {visibleTags.length === 0 && (
+                  <div className="py-10 text-center text-xs text-[var(--text-muted)] italic">
+                    No tags match &ldquo;{tagFilterQuery}&rdquo;.
+                  </div>
+                )}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-app)]/40 flex items-center justify-between text-xs text-[var(--text-muted)] shrink-0">
+                <span>Click any tag to filter notes, or trash to remove across notes.</span>
+                <button
+                  type="button"
+                  onClick={() => setIsTagsModalOpen(false)}
+                  className="px-4 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-main)] font-semibold hover:bg-[var(--bg-card-hover)] transition-colors"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </aside>
   );
 }

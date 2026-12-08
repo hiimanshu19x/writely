@@ -759,4 +759,17 @@ assert.ok(mobileHomeV21Source.includes('<Command '), 'Mobile search bar shortcut
 
 console.log('✓ Test 22 Passed: High-res fountain pen logo, sharp splash screen, and refined shortcut badges verified.');
 
+// 23. Verify Upgraded Desktop Tag Viewing Experience (Horizontal Strip + All Tags Explorer Modal)
+console.log('Test 23: Desktop Sidebar Tag Strip, All Tags Modal, and Note Card Breathing Room');
+
+const sidebarV23Source = fs.readFileSync(path.resolve('./src/components/sidebar/Sidebar.tsx'), 'utf8');
+assert.ok(!sidebarV23Source.includes('max-h-28 overflow-y-auto'), 'Desktop sidebar must not clip tags inside a cramped vertical scroll box');
+assert.ok(sidebarV23Source.includes('no-scrollbar') && sidebarV23Source.includes('See all'), 'Desktop sidebar renders smooth horizontal no-scrollbar tag strip with See all trigger');
+assert.ok(sidebarV23Source.includes('All Tags Explorer') && sidebarV23Source.includes('createPortal('), 'Desktop sidebar renders portal frosted-glass All Tags Explorer modal');
+
+const noteListV23Source = fs.readFileSync(path.resolve('./src/components/sidebar/NoteListItem.tsx'), 'utf8');
+assert.ok(noteListV23Source.includes('max-w-[112px]'), 'Desktop note list tag chips avoid aggressive 68px truncation');
+
+console.log('✓ Test 23 Passed: Desktop tag strip & All Tags Explorer modal verified.');
+
 console.log('\n--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');
